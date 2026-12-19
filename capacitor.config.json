@@ -1,0 +1,9 @@
+{
+  "appId": "com.alidincer.citygatep111",
+  "appName": "Citygate P111",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "CapacitorCookies": { "enabled": true }
+  }
+}

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d5c7a">
+<title>Citygate P111</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f9fa,#0a1a22);--card:light-dark(#fff,#10262f);--ink:light-dark(#0c2430,#e8f2f5);--mute:light-dark(#5b7380,#93aab4);--sea:#0d5c7a;--sea2:light-dark(#dcecf2,#173846);--coral:#ff6b4a;--line:light-dark(#e2eaee,#1f3b47)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f7f9fa;--card:#fff;--ink:#0c2430;--mute:#5b7380;--sea2:#dcecf2;--line:#e2eaee}@media(prefers-color-scheme:dark){:root{--bg:#0a1a22;--card:#10262f;--ink:#e8f2f5;--mute:#93aab4;--sea2:#173846;--line:#1f3b47}}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600;cursor:pointer}
+input{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);color:var(--ink);width:100%}
+label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.primary{background:var(--coral);color:#fff}
+.ghost{background:var(--sea2);color:var(--ink)}
+.hide{display:none!important}
+main{max-width:720px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+section{margin-top:24px}
+h2{font-size:21px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.hint{color:var(--mute);font-size:13px}
+.err{color:#d23b1e;font-size:14px;min-height:20px}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--sea);color:#fff;padding-top:calc(24px + env(safe-area-inset-top))}
+#login form{width:min(420px,100%);display:grid;gap:14px}
+#login h1{font-size:40px}
+#login p{opacity:.85;margin:0}
+#login label{color:#e7f2f6}
+#login input{background:#fff;color:#0c2430;border:0}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px}
+.chk input{width:22px;min-height:22px;height:22px}
+#login .err{color:#ffd2c7}
+
+/* hero */
+.hero{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 24px}
+.hero .in{max-width:720px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top small{opacity:.85;font-size:14px}
+.top .btns{display:flex;gap:8px}
+.top button,.top a{background:rgba(255,255,255,.16);color:#fff;min-height:40px;font-size:14px;border-radius:12px;padding:0 12px;text-decoration:none;display:inline-flex;align-items:center}
+.hero h1{font-size:clamp(30px,9vw,46px);margin-top:16px}
+.lbl{opacity:.85;font-size:14px;margin-top:4px}
+.big{font-size:clamp(40px,12vw,58px);font-weight:700;line-height:1;margin-top:14px}
+.conv{opacity:.9;margin-top:6px;font-size:15px;min-height:22px}
+.occ{height:8px;background:rgba(255,255,255,.2);border-radius:8px;margin-top:14px;overflow:hidden}
+.occ i{display:block;height:100%;width:0;background:var(--coral)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.kpis div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.kpis b{display:block;font-size:21px}
+.kpis span{font-size:13px;opacity:.85}
+.upd{font-size:13px;opacity:.75;margin-top:14px}
+
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.out div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.out h3{font-size:16px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.out b{display:block;font-size:22px;color:var(--coral)}
+.out span{font-size:14px;color:var(--mute);display:block}
+
+.yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yr div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.yr b{display:block;font-size:22px}
+.yr span{color:var(--mute);font-size:14px}
+.yr .acc b{color:var(--coral)}
+.ytabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ytabs button{background:var(--sea2);color:var(--ink);min-height:38px}
+.ytabs button[aria-pressed=true]{background:var(--sea);color:#fff}
+
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:40px minmax(0,1fr) 96px;align-items:center;gap:8px;font-size:14px}
+.bar .t{height:20px;background:var(--sea2);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--sea);border-radius:6px}
+.bar.cur .t i{background:var(--coral)}
+.bar .v{text-align:end;font-variant-numeric:tabular-nums}
+.bar .m{color:var(--mute)}
+
+.pay{display:grid;gap:10px}
+.pay div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.pay b{font-size:16px}.pay .r{text-align:end;font-weight:700}
+.pay span{color:var(--mute);font-size:13px}
+
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
+</style>
+</head>
+<body>
+
+<div id="loading" class="hide">Portaldan veriler alınıyor…</div>
+
+<div id="login">
+<form id="lf" autocomplete="on">
+<h1>Citygate P111</h1>
+<p>Club Miracle mülk sahibi hesabınla giriş yap.</p>
+<label>Kullanıcı adı<input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
+<label>Şifre<input id="p" name="password" type="password" autocomplete="current-password" required></label>
+<label class="chk"><input id="rem" type="checkbox">Bu telefonda beni hatırla</label>
+<button class="primary" type="submit">Giriş yap</button>
+<div class="err" id="lerr"></div>
+<p class="hint" style="color:#cfe4ec">Şifren yalnızca Club Miracle'a gönderilir; başka hiçbir sunucuya gitmez.</p>
+</form>
+</div>
+
+<div id="app" class="hide">
+<header class="hero"><div class="in">
+<div class="top"><small>Phuket · Club Miracle</small><div class="btns"><button id="refresh">↻ Yenile</button><button id="logout">Çıkış</button></div></div>
+<h1>Citygate P111</h1>
+<div class="lbl" id="curLbl">Bu ay sana kalan</div>
+<div class="big" id="curNet">—</div>
+<div class="conv" id="curConv"></div>
+<div class="occ"><i id="occBar"></i></div>
+<div class="kpis">
+<div><b id="kNights">—</b><span>gece dolu</span></div>
+<div><b id="kOcc">—</b><span>doluluk</span></div>
+<div><b id="kRev">—</b><span>brüt ฿</span></div>
+</div>
+<div class="upd" id="upd"></div>
+</div></header>
+
+<main>
+<section><h2>Önümüzdeki dönem</h2><div class="out" id="outlook"></div></section>
+
+<section>
+<h2 id="yrTitle">Yıl özeti</h2>
+<div class="ytabs" id="ytabs"></div>
+<div class="yr">
+<div class="acc"><b id="yNet">—</b><span>net (tahmini, sana kalan)</span></div>
+<div><b id="yRev">—</b><span>brüt kira</span></div>
+<div><b id="yFee">—</b><span>yönetim payı</span></div>
+<div><b id="yAdr">—</b><span>ort. gecelik ฿</span></div>
+</div>
+</section>
+
+<section><h2>Aylık brüt kira</h2><div class="card"><div class="bars" id="bars"></div></div></section>
+
+<section><h2>Ödeme raporları</h2><div class="pay" id="pay"></div></section>
+
+<section>
+<h2>Kur</h2>
+<div class="card">
+<div class="set">
+<label>1 ฿ = ? ₺<input id="rTry" type="number" step="0.0001" inputmode="decimal"></label>
+<label>1 ฿ = ? $<input id="rUsd" type="number" step="0.0001" inputmode="decimal"></label>
+</div>
+<p class="hint">Kurları girince tüm tutarların ₺ ve $ karşılığı görünür. Kaydetmek için kutudan çıkman yeter.</p>
+</div>
+</section>
+
+<section><a class="ghost" style="display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600;color:var(--ink)" href="https://clubmiracle.asia/VM/Owner">Portalı tarayıcıda aç ↗</a></section>
+<p class="hint" id="note"></p>
+</main>
+</div>
+
+<script src="parse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

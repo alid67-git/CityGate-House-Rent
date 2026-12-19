@@ -1,0 +1,28 @@
+# Citygate P111
+
+Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri telefonda gösteren kişisel uygulama.
+
+- Kullanıcı adı ve şifre uygulamada girilir; doğrudan Club Miracle'a gönderilir, başka sunucu yoktur.
+- Performance sayfasından: bu ay ve sonraki ay dolu gece, doluluk, brüt kira, sana kalan net; yıllık aylık brüt kira, ortalama gecelik fiyat.
+- Rental Payouts sayfasından: aylık ödeme raporları.
+- ₺ / $ karşılıkları için kur elle girilir.
+
+## Kurulum
+
+**Android:** Releases bölümünden en son `CitygateP111.apk` dosyasını telefona indir, aç, "bilinmeyen kaynaklardan yüklemeye izin ver" de.
+
+**iPhone:** iOS derlemesi imzasızdır (`CitygateP111-unsigned.ipa`). Yüklemek için:
+- Ücretsiz yol: bilgisayarda Sideloadly veya AltStore ile kendi Apple ID'nle imzalayıp yükle (7 günde bir yenilemek gerekir).
+- Kalıcı yol: Apple Developer hesabı (yıllık 99 $) ile imzalayıp TestFlight'tan yükle.
+
+## Derleme
+
+GitHub Actions her `main` push'unda iki derleme yapar: `Android APK` ve `iOS (unsigned IPA)`. Çıktılar Releases'a eklenir.
+
+Android imzası için depo secret'ları: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS` (anahtar adı `citygate`). Secret yoksa geçici anahtarla imzalanır; o zaman güncellemeden önce eski uygulamayı silmek gerekir.
+
+## Yapı
+
+- `www/parse.js` portal HTML'ini ayrıştırır (Performance, Payouts, giriş formu).
+- `www/app.js` giriş, veri çekme, önbellek ve ekran.
+- Native HTTP (CapacitorHttp) kullanıldığı için tarayıcı CORS kısıtı yoktur; tarayıcıda açılırsa giriş çalışmaz.
