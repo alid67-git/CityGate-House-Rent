@@ -32,9 +32,16 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Build release APK (unsigned)
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Build attempt $i failed, retrying in 30s"; sleep 30
+          done
+          exit 1
 
       - name: Sign APK
         env:
