@@ -43,6 +43,30 @@
     const check = await get('/VM/external-user/property/list');
     return !CM.isLoginPage(check);
   }
+  let diag = {};
+  async function pullCalendar() {
+    const page = await get('/VM/external-user/bookings');
+    const cfg = CM.calendarConfig(page);
+    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, found: cfg.found, snippet: cfg.snippet };
+    const now = new Date();
+    const months = [0, 1, 2].map(k => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return [d.getFullYear(), d.getMonth() + 1]; });
+    let days = [];
+    for (const [y, m] of months) {
+      const f = { ...cfg.fields };
+      if (cfg.rangeKey) f[cfg.rangeKey] = CM.monthRange(y, m);
+      const r = await fetch(BASE + cfg.url, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': cfg.token },
+        body: new URLSearchParams(f).toString()
+      });
+      const text = await r.text();
+      const parsed = CM.parseCalendar(text, y, m);
+      if (!parsed.length) diag.calendar['raw_' + y + '_' + m] = text.slice(0, 1500);
+      days = days.concat(parsed.length ? parsed : []);
+    }
+    return { days, stays: CM.staysFrom(days) };
+  }
+
   async function pull() {
     let perf = await get('/VM/external-user/performance');
     if (CM.isLoginPage(perf)) {
@@ -53,8 +77,46 @@
     const pay = await get('/VM/external-user/payment-report-v2');
     const p = CM.parsePerformance(perf);
     p.payouts = CM.parsePayouts(pay);
+    try { Object.assign(p, await pullCalendar()); p.calendarOk = p.days.length > 0; }
+    catch (e) { p.days = []; p.stays = []; p.calendarOk = false; diag.calendarError = e.message; }
     p.fetchedAt = Date.now();
     return p;
+  }
+
+  // ---- notifications ----
+  const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  let notifId = Math.floor(Date.now() / 1000) % 100000;
+  async function notify(title, body) {
+    if (!LN) return;
+    try { await LN.schedule({ notifications: [{ id: ++notifId, title, body }] }); } catch (e) {}
+  }
+  async function compareAndNotify(prev, next) {
+    if (!prev) return;
+    const oldStays = new Set((prev.stays || []).map(s => s.checkin));
+    if (prev.calendarOk && next.calendarOk) for (const s of next.stays || []) {
+      if (!oldStays.has(s.checkin) && !s.fromBefore) await notify('Yeni rezervasyon', `${trDate(s.checkin)} giriş · ${s.nights} gece · ฿${fmt(s.total)}`);
+    }
+    const oldPay = new Set((prev.payouts || []).map(p => p.document + p.start));
+    if (prev.payouts) for (const p of next.payouts || []) {
+      if (!oldPay.has(p.document + p.start)) await notify('Yeni ödeme raporu', `${p.document || p.start} · ฿${p.payment}`);
+    }
+  }
+
+  // ---- PDF reports ----
+  async function openReport(href) {
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    const url = /^https?:/i.test(href) ? href : BASE + (href.startsWith('/') ? href : '/VM/' + href);
+    if (!P || !P.CapacitorHttp || !P.Filesystem) { window.open(url, '_blank'); return; }
+    busy(true);
+    try {
+      const r = await P.CapacitorHttp.request({ url, method: 'GET', responseType: 'blob' });
+      const name = 'rapor-' + Date.now() + '.pdf';
+      const w = await P.Filesystem.writeFile({ path: name, data: r.data, directory: 'CACHE' });
+      if (P.FileOpener) await P.FileOpener.open({ filePath: w.uri, contentType: 'application/pdf' });
+      else if (P.Share) await P.Share.share({ title: 'Ödeme raporu', url: w.uri });
+    } catch (e) {
+      $('note').textContent = 'Rapor açılamadı: ' + e.message;
+    } finally { busy(false); }
   }
 
   // ---- UI ----
@@ -64,6 +126,7 @@
     if (rates.usdPerThb > 0) a.push('$' + fmt(thb * rates.usdPerThb));
     return a.join(' · ');
   };
+  const trDate = iso => { const [y, m, d] = iso.split('-').map(Number); return d + ' ' + AY[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : ''); };
   const monthLabel = l => {
     const m = /^([A-Za-z]{3})-(\d{2})$/.exec(l);
     return m && EN[m[1]] != null ? AYU[EN[m[1]]] + ' 20' + m[2] : (l === 'Till Year End' ? 'Yıl sonuna kadar' : l);
@@ -112,9 +175,18 @@
       `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">฿${fmt(v)}</span></div>`
     ).join('') || '<p class="hint">Veri yok.</p>';
 
-    $('pay').innerHTML = (data.payouts || []).map(p =>
-      `<div><b>${esc(p.document || p.start)}</b><span class="r">฿ ${esc(p.payment)}</span><span>${esc(p.start)} – ${esc(p.end)}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + p.sent : '')}</span></div>`
+    $('pay').innerHTML = (data.payouts || []).map((p, i) =>
+      `<div><b>${esc(p.document || p.start)}</b><span class="r">฿ ${esc(p.payment)}</span><span>${esc(p.start)} – ${esc(p.end)}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + p.sent : '')}</span>${(p.links || []).length ? `<button class="ghost pdf" data-pdf="${i}">PDF raporu aç</button>` : ''}</div>`
     ).join('') || '<p class="hint">Henüz ödeme raporu yok. Ay kapanınca burada görünür.</p>';
+
+    const today = new Date(); const tIso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const stays = (data.stays || []).filter(s => !s.checkout || s.checkout >= tIso);
+    $('stays').innerHTML = stays.map(s => {
+      const now = s.checkin <= tIso && (!s.checkout || s.checkout > tIso);
+      return `<div class="${now ? 'now' : ''}"><b>${esc(trDate(s.checkin))} → ${s.checkout ? esc(trDate(s.checkout)) : 'devam ediyor'}</b><span class="r">฿ ${fmt(s.total)}</span><span>${s.nights} gece${s.fromBefore ? ' (önceki aydan)' : ''}${now ? ' · şu an misafir var' : ''}</span><span style="text-align:end">${s.nights ? '฿' + fmt(s.total / s.nights) + '/gece' : ''}</span></div>`;
+    }).join('') || `<p class="hint">${data.calendarOk === false ? 'Takvim okunamadı. Ayarlardaki "Tanı bilgisini kopyala" ile bana gönder.' : 'Önümüzdeki 3 ayda rezervasyon görünmüyor.'}</p>`;
+    const dayList = data.days || [];
+    $('strip').innerHTML = dayList.filter(x => x.date >= tIso).slice(0, 60).map(x => `<i class="${x.status ? (/out/i.test(x.status) ? 'o' : 'b') : ''}${x.date === tIso ? ' t' : ''}" title="${esc(x.date + ' ' + x.status)}"></i>`).join('');
 
     $('rTry').value = rates.tryPerThb || '';
     $('rUsd').value = rates.usdPerThb || '';
@@ -124,7 +196,9 @@
   async function refresh() {
     busy(true);
     try {
+      const prev = data;
       data = await pull();
+      await compareAndNotify(prev, data);
       await store.set('cache', JSON.stringify(data));
       render();
       show('app');
@@ -151,6 +225,7 @@
       await store.set('user', u);
       if ($('rem').checked) await store.set('pass', p); else await store.del('pass');
       $('p').value = '';
+      if (LN) { try { await LN.requestPermissions(); } catch (e) {} }
       await refresh();
     } catch (err) {
       $('lerr').textContent = 'Bağlantı hatası: ' + err.message;
@@ -161,6 +236,7 @@
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.y) { selYear = b.dataset.y; render(); }
+    if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p && p.links[0]) openReport(p.links[0]); }
   });
   $('refresh').onclick = refresh;
   $('logout').onclick = async () => {
@@ -176,6 +252,16 @@
   };
   $('rTry').addEventListener('change', saveRates);
   $('rUsd').addEventListener('change', saveRates);
+
+  $('diag').onclick = async () => {
+    const info = JSON.stringify({ v: 2, at: new Date().toISOString(), outlook: (data || {}).outlook, stays: ((data || {}).stays || []).length, days: ((data || {}).days || []).filter(d => d.status).length, payouts: ((data || {}).payouts || []).map(p => ({ doc: p.document, links: p.links })), diag }, null, 1);
+    try { await navigator.clipboard.writeText(info); $('diagMsg').textContent = 'Kopyalandı. Claude sohbetine yapıştır.'; }
+    catch (e) { $('diagOut').value = info; $('diagOut').classList.remove('hide'); $('diagMsg').textContent = 'Kutudaki metni seçip kopyala.'; }
+  };
+  const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (AppP) AppP.addListener('appStateChange', st => {
+    if (st.isActive && creds && (!data || Date.now() - data.fetchedAt > 10 * 60 * 1000)) refresh();
+  });
 
   (async function boot() {
     try { rates = { ...rates, ...JSON.parse((await store.get('rates')) || '{}') }; } catch (e) {}

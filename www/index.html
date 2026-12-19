@@ -84,6 +84,17 @@ h2{font-size:21px;margin-bottom:12px}
 .pay span{color:var(--mute);font-size:13px}
 
 .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pay .pdf{grid-column:1/-1;margin-top:6px;min-height:40px}
+.stays{display:grid;gap:10px}
+.stays div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.stays div.now{border:2px solid var(--coral)}
+.stays b{font-size:16px}.stays .r{text-align:end;font-weight:700}
+.stays span{color:var(--mute);font-size:13px}
+.strip{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;margin-bottom:12px}
+.strip i{height:16px;border-radius:3px;background:var(--sea2)}
+.strip i.b{background:var(--coral)}.strip i.o{background:linear-gradient(135deg,var(--coral) 50%,var(--sea2) 50%)}
+.strip i.t{outline:2px solid var(--ink)}
+textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
 </style>
 </head>
@@ -121,6 +132,11 @@ h2{font-size:21px;margin-bottom:12px}
 </div></header>
 
 <main>
+<section><h2>Rezervasyonlar</h2>
+<div class="card"><div class="strip" id="strip"></div><p class="hint" style="margin:0 0 4px">Önümüzdeki 60 gün: turuncu dolu, çizgili çıkış günü, çerçeveli bugün.</p></div>
+<div class="stays" id="stays" style="margin-top:10px"></div>
+</section>
+
 <section><h2>Önümüzdeki dönem</h2><div class="out" id="outlook"></div></section>
 
 <section>
@@ -148,6 +164,13 @@ h2{font-size:21px;margin-bottom:12px}
 <p class="hint">Kurları girince tüm tutarların ₺ ve $ karşılığı görünür. Kaydetmek için kutudan çıkman yeter.</p>
 </div>
 </section>
+
+<section><h2>Destek</h2><div class="card">
+<p class="hint" style="margin-top:0">Bir bölüm boş ya da yanlış görünürse bu düğmeyle teknik bilgiyi kopyalayıp Claude'a gönder. Şifren dahil değildir.</p>
+<button class="ghost" id="diag">Tanı bilgisini kopyala</button>
+<div class="hint" id="diagMsg"></div>
+<textarea id="diagOut" class="hide" readonly></textarea>
+</div></section>
 
 <section><a class="ghost" style="display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600;color:var(--ink)" href="https://clubmiracle.asia/VM/Owner">Portalı tarayıcıda aç ↗</a></section>
 <p class="hint" id="note"></p>
