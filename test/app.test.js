@@ -1,0 +1,66 @@
+const { JSDOM } = require('jsdom');
+const CM = require('../www/parse.js');
+const LEDGER = require('../www/ledger.js');
+
+const dom = new JSDOM('');
+const P = dom.window.DOMParser;
+
+let failed = 0;
+function assert(cond, msg) {
+  if (!cond) { failed++; console.error('FAIL', msg); }
+  else console.log('ok', msg);
+}
+function close(a, b, msg) { assert(Math.abs(a - b) < 0.001, msg + ` (${a} vs ${b})`); }
+
+const sum = LEDGER.summarize(LEDGER.seedLedger());
+close(sum.received, 166011.49, 'P110 received net');
+close(sum.room, 345966.5, 'P110 room revenue');
+close(sum.tax, 29296.14, 'P110 withholding');
+assert(sum.filledCount === 7, 'seven statement months');
+assert(sum.mismatch.length === 0, 'statement nets match calculation within 1 satang');
+close(sum.months[0].statementNet, 68495.54, 'January statement net');
+assert(!sum.months[7].filled, 'August still empty');
+
+const calHtml = `
+<table id="owner-calendar">
+  <thead><tr><th>Villa</th>${Array.from({ length: 31 }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead>
+  <tbody><tr>
+    <td class="gray-color">Citygate P111</td>
+    ${Array.from({ length: 31 }, (_, i) => {
+      const d = i + 1;
+      if (d === 10) return '<td class="half-checked-bottom" title="Price: 3200"></td>';
+      if (d > 10 && d < 13) return '<td class="red" title="Price: 3200"></td>';
+      if (d === 13) return '<td class="half-checked-upper"></td>';
+      if (d === 20) return '<td class="yellow"></td>';
+      return '<td></td>';
+    }).join('')}
+  </tr></tbody>
+</table>`;
+const days = CM.parseOwnerCalendar(calHtml, '2026-12-01', P);
+assert(days.length === 31, 'December has 31 day cells');
+assert(days[9].status === 'Check-in' && days[9].date === '2026-12-10', 'check-in on the 10th');
+assert(days[10].status === 'Booked' && days[11].status === 'Booked', 'booked nights');
+assert(days[12].status === 'Check-out' && days[12].date === '2026-12-13', 'check-out on the 13th');
+assert(days[19].kind === 'owner', 'owner day');
+const stays = CM.staysFrom(days);
+assert(stays.length === 2, 'one guest stay and one owner stay');
+assert(stays[0].checkin === '2026-12-10' && stays[0].checkout === '2026-12-13' && stays[0].nights === 3, 'guest stay is 3 nights');
+close(stays[0].total, 9600, 'guest stay total uses nightly price');
+assert(stays[1].kind === 'owner' && stays[1].checkin === '2026-12-20', 'owner stay');
+
+const payHtml = `
+<table class="payment-report-v2-table">
+  <thead><tr><th>Property</th><th>Document</th><th>Start</th><th>End</th><th>Sent</th><th>Amount</th></tr></thead>
+  <tbody><tr>
+    <td>P111</td><td>Rental Details Dec</td><td>01-12-2026</td><td>31-12-2026</td><td>05-01-2027</td><td>12,450.50</td>
+    <td><a href="/VM/external-user/report.pdf">PDF</a></td>
+  </tr></tbody>
+</table>`;
+const pays = CM.parsePayouts(payHtml, P);
+assert(pays.length === 1, 'payout row parsed without a Document Name header');
+assert(pays[0].document === 'Rental Details Dec', 'document column');
+close(pays[0].amount, 12450.50, 'payout amount');
+assert(pays[0].links[0] === '/VM/external-user/report.pdf', 'pdf link');
+
+if (failed) { console.error(failed + ' failed'); process.exit(1); }
+console.log('all passed');

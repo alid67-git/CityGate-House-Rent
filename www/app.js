@@ -23,6 +23,10 @@
   };
 
   let data = null, rates = { tryPerThb: 0, usdPerThb: 0 }, selYear = null, creds = null;
+  let ledger = LEDGER.seedLedger(), cal = null, selDay = null, openLed = null;
+  const pad = n => String(n).padStart(2, '0');
+  const isoOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+  const fmt2 = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // ---- portal access (native HTTP through CapacitorHttp, so no CORS) ----
   async function get(path) {
@@ -44,26 +48,42 @@
     return !CM.isLoginPage(check);
   }
   let diag = {};
+  function mergeDays(base, extra) {
+    const map = {};
+    base.concat(extra).forEach(d => { if (d && d.date) map[d.date] = d; });
+    return Object.keys(map).sort().map(k => map[k]);
+  }
+
   async function pullCalendar() {
     const page = await get('/VM/external-user/bookings');
     const cfg = CM.calendarConfig(page);
-    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, found: cfg.found, snippet: cfg.snippet };
+    const pageRange = cfg.rangeKey ? cfg.fields[cfg.rangeKey] : '';
+    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, found: cfg.found, pageRange, snippet: cfg.snippet };
+    let days = CM.parseOwnerCalendar(page, CM.rangeStartIso(pageRange) || '');
+    if (!days.length) diag.calendar.pageHasTable = /owner-calendar/i.test(page);
     const now = new Date();
-    const months = [0, 1, 2].map(k => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return [d.getFullYear(), d.getMonth() + 1]; });
-    let days = [];
+    const months = [];
+    for (let k = -1; k <= 6; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
+      months.push([d.getFullYear(), d.getMonth() + 1]);
+    }
     for (const [y, m] of months) {
       const f = { ...cfg.fields };
-      if (cfg.rangeKey) f[cfg.rangeKey] = CM.monthRange(y, m);
+      const range = CM.monthRange(y, m);
+      if (cfg.rangeKey) f[cfg.rangeKey] = range;
       const r = await fetch(BASE + cfg.url, {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': cfg.token },
         body: new URLSearchParams(f).toString()
       });
       const text = await r.text();
-      const parsed = CM.parseCalendar(text, y, m);
+      const start = `${y}-${pad(m)}-01`;
+      let parsed = CM.parseOwnerCalendar(text, start);
+      if (!parsed.length) parsed = CM.parseCalendar(text, y, m, null, start);
       if (!parsed.length) diag.calendar['raw_' + y + '_' + m] = text.slice(0, 1500);
-      days = days.concat(parsed.length ? parsed : []);
+      else days = mergeDays(days, parsed);
     }
+    days.sort((a, b) => a.date < b.date ? -1 : 1);
     return { days, stays: CM.staysFrom(days) };
   }
 
@@ -175,18 +195,9 @@
       `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">฿${fmt(v)}</span></div>`
     ).join('') || '<p class="hint">Veri yok.</p>';
 
-    $('pay').innerHTML = (data.payouts || []).map((p, i) =>
-      `<div><b>${esc(p.document || p.start)}</b><span class="r">฿ ${esc(p.payment)}</span><span>${esc(p.start)} – ${esc(p.end)}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + p.sent : '')}</span>${(p.links || []).length ? `<button class="ghost pdf" data-pdf="${i}">PDF raporu aç</button>` : ''}</div>`
-    ).join('') || '<p class="hint">Henüz ödeme raporu yok. Ay kapanınca burada görünür.</p>';
-
-    const today = new Date(); const tIso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-    const stays = (data.stays || []).filter(s => !s.checkout || s.checkout >= tIso);
-    $('stays').innerHTML = stays.map(s => {
-      const now = s.checkin <= tIso && (!s.checkout || s.checkout > tIso);
-      return `<div class="${now ? 'now' : ''}"><b>${esc(trDate(s.checkin))} → ${s.checkout ? esc(trDate(s.checkout)) : 'devam ediyor'}</b><span class="r">฿ ${fmt(s.total)}</span><span>${s.nights} gece${s.fromBefore ? ' (önceki aydan)' : ''}${now ? ' · şu an misafir var' : ''}</span><span style="text-align:end">${s.nights ? '฿' + fmt(s.total / s.nights) + '/gece' : ''}</span></div>`;
-    }).join('') || `<p class="hint">${data.calendarOk === false ? 'Takvim okunamadı. Ayarlardaki "Tanı bilgisini kopyala" ile bana gönder.' : 'Önümüzdeki 3 ayda rezervasyon görünmüyor.'}</p>`;
-    const dayList = data.days || [];
-    $('strip').innerHTML = dayList.filter(x => x.date >= tIso).slice(0, 60).map(x => `<i class="${x.status ? (/out/i.test(x.status) ? 'o' : 'b') : ''}${x.date === tIso ? ' t' : ''}" title="${esc(x.date + ' ' + x.status)}"></i>`).join('');
+    renderPayouts();
+    renderCalendar();
+    renderLedger();
 
     $('rTry').value = rates.tryPerThb || '';
     $('rUsd').value = rates.usdPerThb || '';
@@ -232,13 +243,179 @@
     } finally { busy(false); }
   });
 
+  function looseIso(s) {
+    const t = String(s || '').trim();
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(t);
+    if (m) return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]);
+    return '';
+  }
+  function showDate(s) {
+    const iso = looseIso(s);
+    return iso ? trDate(iso) : (s || '');
+  }
+
+  function renderPayouts() {
+    const rows = (data.payouts || []).map((p, i) => ({ p, i }));
+    rows.sort((a, b) => (looseIso(b.p.start) || b.p.start || '').localeCompare(looseIso(a.p.start) || a.p.start || ''));
+    const total = rows.reduce((s, x) => s + (x.p.amount || 0), 0);
+    $('paySum').innerHTML = rows.length
+      ? `<div class="acc"><b>฿ ${fmt2(total)}</b><span>${rows.length} rapor toplamı</span></div><div><b>${rows.length}</b><span>ödeme raporu</span></div>`
+      : '';
+    $('pay').innerHTML = rows.map(({ p, i }) => {
+      const period = [showDate(p.start), showDate(p.end)].filter(Boolean).join(' – ');
+      const title = p.document || period || 'Ödeme raporu';
+      return `<div><b>${esc(title)}</b><span class="r">฿ ${esc(p.amount ? fmt2(p.amount) : (p.payment || '—'))}</span><span>${esc(period || 'Dönem yok')}${p.property ? ' · ' + esc(p.property) : ''}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + showDate(p.sent) : '')}</span>${(p.links || []).length ? `<button class="ghost pdf" data-pdf="${i}">PDF raporu aç</button>` : ''}</div>`;
+    }).join('') || '<p class="hint">Ödeme raporu okunamadı ya da henüz yok. Ay kapandıysa Yenile’ye bas; sürerse tanı bilgisini gönder.</p>';
+  }
+
+  function dayClass(status) {
+    const s = String(status || '').toLowerCase();
+    if (/check\s*-?\s*in/.test(s) || /check\s*-?\s*out/.test(s)) return 'turn';
+    if (/owner/.test(s)) return 'owner';
+    if (s) return 'booked';
+    return '';
+  }
+  function dayMark(status) {
+    const s = String(status || '').toLowerCase();
+    const inn = /check\s*-?\s*in/.test(s), out = /check\s*-?\s*out/.test(s);
+    if (inn && out) return 'G/Ç';
+    if (inn) return 'Giriş';
+    if (out) return 'Çıkış';
+    return '';
+  }
+  function statusText(status) {
+    const s = String(status || '').toLowerCase();
+    if (!s) return 'Boş';
+    if (/owner/.test(s) && /check\s*-?\s*in/.test(s) && /check\s*-?\s*out/.test(s)) return 'Sahip çıkışı ve girişi';
+    if (/owner/.test(s) && /check\s*-?\s*in/.test(s)) return 'Sahip girişi';
+    if (/owner/.test(s) && /check\s*-?\s*out/.test(s)) return 'Sahip çıkışı';
+    if (/owner/.test(s)) return 'Sahip kullanımı';
+    if (/check\s*-?\s*in/.test(s) && /check\s*-?\s*out/.test(s)) return 'Çıkış ve giriş';
+    if (/check\s*-?\s*in/.test(s)) return 'Giriş günü';
+    if (/check\s*-?\s*out/.test(s)) return 'Çıkış günü';
+    return 'Dolu';
+  }
+
+  function renderCalendar() {
+    const today = new Date();
+    const tIso = isoOf(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    if (!cal) cal = { y: today.getFullYear(), m: today.getMonth() + 1 };
+    $('calTitle').textContent = AYU[cal.m - 1] + ' ' + cal.y;
+    const first = new Date(cal.y, cal.m - 1, 1);
+    const lead = (first.getDay() + 6) % 7;
+    const dim = new Date(cal.y, cal.m, 0).getDate();
+    const map = {};
+    (data.days || []).forEach(d => { map[d.date] = d; });
+    const wd = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
+    let html = wd.map(x => `<div class="wd">${x}</div>`).join('');
+    for (let i = 0; i < lead; i++) html += '<button type="button" class="mute" disabled></button>';
+    let known = 0, booked = 0;
+    for (let d = 1; d <= dim; d++) {
+      const iso = isoOf(cal.y, cal.m, d);
+      const info = map[iso];
+      if (info) known++;
+      if (info && info.status) booked++;
+      const cls = [info ? dayClass(info.status) : 'mute', iso === tIso ? 'today' : '', iso === selDay ? 'sel' : ''].filter(Boolean).join(' ');
+      const mark = info ? dayMark(info.status) : '';
+      html += `<button type="button" class="${cls}" data-day="${iso}">${d}${mark ? `<small>${mark}</small>` : ''}</button>`;
+    }
+    $('cal').innerHTML = html;
+    const picked = selDay && map[selDay];
+    if (selDay) {
+      $('dayInfo').textContent = trDate(selDay) + ' · ' + (picked ? statusText(picked.status) + (picked.price ? ' · ฿' + fmt2(picked.price) : '') : 'Bu gün için takvim verisi yok.');
+    } else if (!known) {
+      $('dayInfo').textContent = data.calendarOk === false ? 'Takvim okunamadı. Yenile’ye bas; sürerse tanı bilgisini gönder.' : 'Bu ay için takvim verisi yok. Önceki veya sonraki aya geçebilirsin.';
+    } else {
+      $('dayInfo').textContent = booked + ' gün dolu veya giriş/çıkış. Bir güne dokununca ayrıntısı görünür.';
+    }
+
+    const monthStart = isoOf(cal.y, cal.m, 1);
+    const monthEnd = isoOf(cal.y, cal.m, dim);
+    const stays = (data.stays || []).filter(s => s.checkin <= monthEnd && (!s.checkout || s.checkout >= monthStart));
+    $('stays').innerHTML = stays.map(s => {
+      const nowStay = s.checkin <= tIso && (!s.checkout || s.checkout > tIso);
+      const owner = s.kind === 'owner';
+      return `<div class="${nowStay ? 'now' : ''}"><b>${esc(trDate(s.checkin))} → ${s.checkout ? esc(trDate(s.checkout)) : 'devam ediyor'}</b><span class="r">${owner ? 'Sahip' : '฿ ' + fmt(s.total)}</span><span>${s.nights} gece${s.fromBefore ? ' · önceki aydan' : ''}${nowStay ? ' · şu an içeride' : ''}${owner ? ' · sahip' : ''}</span><span style="text-align:end">${!owner && s.nights ? '฿' + fmt(s.total / s.nights) + '/gece' : ''}</span></div>`;
+    }).join('') || `<p class="hint">${data.calendarOk === false ? 'Takvim okunamadı.' : 'Bu ayda rezervasyon görünmüyor.'}</p>`;
+  }
+
+  function fillLedgerForm(index) {
+    const m = ledger.months[index] || {};
+    $('ledMonth').value = String(index);
+    $('ledNights').value = m.nights == null ? '' : m.nights;
+    $('ledRoom').value = m.room == null ? '' : m.room;
+    $('ledElec').value = m.elecUnits == null ? '' : m.elecUnits;
+    $('ledWater').value = m.waterUnits == null ? '' : m.waterUnits;
+    $('ledStmt').value = m.statementNet == null ? '' : m.statementNet;
+  }
+
+  function renderLedger() {
+    const sum = LEDGER.summarize(ledger);
+    $('ledSum').innerHTML = `
+      <div class="acc"><b>฿ ${fmt2(sum.received)}</b><span>ele geçen net</span></div>
+      <div><b>฿ ${fmt2(sum.room)}</b><span>oda geliri · ${sum.filledCount} ay</span></div>
+      <div><b>฿ ${fmt2(sum.tax)}</b><span>stopaj, vergi kredisi</span></div>
+      <div><b>${sum.filledCount ? '%' + (sum.conversion * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : '—'}</b><span>brütten nete</span></div>`;
+    const mx = Math.max(1, ...sum.months.map(m => m.filled ? m.received : 0));
+    $('ledBars').innerHTML = sum.months.map(m =>
+      `<div class="bar"><span class="m">${AY[m.index]}</span><div class="t"><i style="width:${m.filled ? m.received / mx * 100 : 0}%"></i></div><span class="v">${m.filled ? '฿' + fmt(m.received) : '—'}</span></div>`
+    ).join('');
+    $('ledMonths').innerHTML = sum.months.map(m => {
+      if (!m.filled) return `<article data-led="${m.index}"><b>${m.name}</b><span class="r">—</span><span>Ekstre henüz yok</span><span></span></article>`;
+      const diff = m.diff;
+      const warn = diff != null && Math.abs(diff) >= 0.02;
+      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${m.name}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} gece · %${Math.round((m.occupancy || 0) * 100)} doluluk</span><span style="text-align:end">oda ฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail">Gider ฿${fmt2(m.expenses)} · Citygate ฿${fmt2(m.citygate)} · sahip payı ฿${fmt2(m.owner)} · stopaj ฿${fmt2(m.tax)} · hesaplanan net ฿${fmt2(m.net)}${m.statementNet != null ? ' · ekstre ฿' + fmt2(m.statementNet) : ''}${warn ? ' · <span class="miss">fark ฿' + fmt2(diff) + '</span>' : ''}<br>${esc(conv(m.received))}</div>` : ''}</article>`;
+    }).join('');
+    if (!$('ledMonth').options.length) {
+      $('ledMonth').innerHTML = LEDGER.AY.map((name, i) => `<option value="${i}">${name} 2026</option>`).join('');
+      const missing = sum.months.find(m => !m.filled);
+      fillLedgerForm(missing ? missing.index : 0);
+    }
+    $('ledNote').textContent = 'Citygate Kamala P110 · 2026 ekstreleri. Ocak–Temmuz dosyadan geldi. Ağustos–Aralık henüz boş; ekstre gelince aşağıdan gir.';
+  }
+
+  async function saveLedgerMonth(clear) {
+    const index = +$('ledMonth').value;
+    const month = clear ? LEDGER.normalizeMonth(null) : LEDGER.normalizeMonth({
+      nights: $('ledNights').value, room: $('ledRoom').value, elecUnits: $('ledElec').value, waterUnits: $('ledWater').value, statementNet: $('ledStmt').value
+    });
+    if (!clear && month.room == null) { $('ledMsg').textContent = 'Oda gelirini gir.'; return; }
+    month.edited = true;
+    ledger.months[index] = month;
+    await store.set('ledger', JSON.stringify({ months: ledger.months.map(m => m && m.edited ? m : null) }));
+    openLed = index;
+    $('ledMsg').textContent = clear ? LEDGER.AY[index] + ' temizlendi.' : LEDGER.AY[index] + ' kaydedildi.';
+    renderLedger();
+    fillLedgerForm(index);
+  }
+
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.y) { selYear = b.dataset.y; render(); }
-    if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p && p.links[0]) openReport(p.links[0]); }
+    if (b) {
+      if (b.dataset.y) { selYear = b.dataset.y; render(); }
+      if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p && p.links[0]) openReport(p.links[0]); }
+      if (b.dataset.day) { selDay = b.dataset.day; renderCalendar(); }
+      if (b.id === 'calPrev' || b.id === 'calNext') {
+        const step = b.id === 'calNext' ? 1 : -1;
+        const d = new Date(cal.y, cal.m - 1 + step, 1);
+        cal = { y: d.getFullYear(), m: d.getMonth() + 1 };
+        selDay = null;
+        renderCalendar();
+      }
+    }
+    const art = e.target.closest('[data-led]');
+    if (art) {
+      openLed = +art.dataset.led;
+      fillLedgerForm(openLed);
+      renderLedger();
+    }
   });
   $('refresh').onclick = refresh;
+  $('ledSave').onclick = () => saveLedgerMonth(false);
+  $('ledClear').onclick = () => saveLedgerMonth(true);
+  $('ledMonth').onchange = () => fillLedgerForm(+$('ledMonth').value);
   $('logout').onclick = async () => {
     try { await get('/VM/external-user/logout'); } catch (e) {}
     creds = null; data = null;
@@ -269,6 +446,7 @@
     if (u) $('u').value = u;
     if (u && p) { creds = { u, p }; $('rem').checked = true; }
     try { data = JSON.parse((await store.get('cache')) || 'null'); } catch (e) { data = null; }
+    try { ledger = LEDGER.mergeLedger(JSON.parse((await store.get('ledger')) || 'null')); } catch (e) { ledger = LEDGER.seedLedger(); }
     if (data) { render(); show('app'); }
     if (creds && isNative) refresh();
   })();

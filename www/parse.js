@@ -70,20 +70,60 @@
     return res;
   }
 
+  function headerIndex(head, names) {
+    for (const name of names) {
+      const i = head.findIndex(h => h === name || h.startsWith(name + ' ') || h.split(/[^a-z0-9]+/).includes(name));
+      if (i >= 0) return i;
+    }
+    return -1;
+  }
+
+  function rowLinks(r) {
+    const links = [...r.querySelectorAll('a[href], [data-url], [data-href], [onclick]')].map(el => {
+      const direct = el.getAttribute('href') || el.getAttribute('data-url') || el.getAttribute('data-href') || '';
+      if (direct) return direct;
+      const click = el.getAttribute('onclick') || '';
+      const m = /['"]([^'"]+\.pdf[^'"]*|\/VM\/[^'"]+)['"]/i.exec(click);
+      return m ? m[1] : '';
+    }).filter(h => h && !/^(#|javascript:)/i.test(h));
+    return [...new Set(links)];
+  }
+
   function parsePayouts(html, P) {
     const d = doc(html, P);
-    const t = [...d.querySelectorAll('table')].find(t => /document name/i.test(txt(t.rows[0])));
-    if (!t) return [];
-    const head = [...t.rows[0].cells].map(c => txt(c).toLowerCase());
-    const col = k => head.findIndex(h => h.startsWith(k));
-    const ix = { prop: col('property'), doc: col('document'), start: col('start'), end: col('end'), sent: col('sent'), pay: col('payment') };
+    const tables = [...d.querySelectorAll('table')];
+    const t = tables.find(tb => tb.classList && tb.classList.contains('payment-report-v2-table'))
+      || tables.find(tb => tb.rows[0] && /document|payment|payout|report|amount/i.test(txt(tb.rows[0])));
+    if (!t || !t.rows.length) return [];
+    const headRow = t.tHead && t.tHead.rows[0] ? t.tHead.rows[0] : t.rows[0];
+    const head = [...headRow.cells].map(c => txt(c).toLowerCase());
+    const ix = {
+      prop: headerIndex(head, ['property', 'villa', 'unit']),
+      doc: headerIndex(head, ['document name', 'document', 'report', 'statement']),
+      start: headerIndex(head, ['start', 'from', 'period start']),
+      end: headerIndex(head, ['end', 'to', 'period end']),
+      sent: headerIndex(head, ['sent', 'issued', 'date']),
+      pay: headerIndex(head, ['payment', 'amount', 'net', 'paid', 'total'])
+    };
+    const body = t.tBodies[0] ? [...t.tBodies[0].rows] : [...t.rows].slice(1);
     const out = [];
-    (t.tBodies[0] ? [...t.tBodies[0].rows] : [...t.rows].slice(1)).forEach(r => {
-      if (r.cells.length < 4) return;
+    body.forEach(r => {
+      if (r.cells.length < 3) return;
       const c = [...r.cells].map(txt);
-      if (/document name/i.test(c.join(' '))) return;
-      const links = [...r.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => h && !/^(#|javascript:)/i.test(h));
-      out.push({ property: c[ix.prop] || '', document: c[ix.doc] || '', start: c[ix.start] || '', end: c[ix.end] || '', sent: c[ix.sent] || '', payment: c[ix.pay] || '', amount: num(c[ix.pay]), links });
+      if (/document name|property/i.test(c.join(' ')) && c.length === head.length && /payment|amount/i.test(c.join(' '))) return;
+      const payText = ix.pay >= 0 ? c[ix.pay] : (c.find(x => /\d/.test(x) && /[\d,]+\.\d{2}/.test(x)) || '');
+      const links = rowLinks(r);
+      if (!payText && !links.length && !(ix.doc >= 0 && c[ix.doc])) return;
+      out.push({
+        property: ix.prop >= 0 ? c[ix.prop] || '' : '',
+        document: ix.doc >= 0 ? c[ix.doc] || '' : '',
+        start: ix.start >= 0 ? c[ix.start] || '' : '',
+        end: ix.end >= 0 ? c[ix.end] || '' : '',
+        sent: ix.sent >= 0 ? c[ix.sent] || '' : '',
+        payment: payText || '',
+        amount: num(payText),
+        links
+      });
     });
     return out;
   }
@@ -141,12 +181,17 @@
         }
       }
     }
-    if (!Object.keys(fields).length) {
-      // Fallback: everything in the page's filter inputs.
+    if (!Object.keys(fields).length || !Object.keys(fields).some(k => RANGE.test(fields[k] || ''))) {
+      // Fallback: everything in the page's filter inputs, including the visible date range.
       d.querySelectorAll('input[name], select[name]').forEach(e => { if (!/password|username/i.test(e.name)) fields[e.name] = fieldValue(e); });
     }
-    const rangeKey = Object.keys(fields).find(k => RANGE.test(fields[k]));
+    const rangeKey = Object.keys(fields).find(k => RANGE.test(fields[k] || ''));
     return { url, fields, rangeKey: rangeKey || null, token, found: at >= 0, snippet: snip.slice(0, 3000) };
+  }
+
+  function rangeStartIso(range) {
+    const m = /^(\d{2})-(\d{2})-(\d{4})\//.exec(range || '');
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
   }
 
   const pad = n => String(n).padStart(2, '0');
@@ -162,17 +207,104 @@
     return '';
   }
 
-  // Parses the calendar response (HTML, or JSON holding HTML) into one entry per day.
-  function parseCalendar(text, y, m, P) {
+  function htmlFromResponse(text) {
     let html = text;
     try {
       const j = JSON.parse(text);
       const strs = [];
       (function walk(v) { if (typeof v === 'string') strs.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(walk); })(j);
-      html = strs.filter(s => /<t[dr]/i.test(s)).join('') || text;
+      html = strs.filter(s => /<t[dr]|owner-calendar/i.test(s)).join('') || text;
     } catch (e) {}
     if (/^\s*<tr/i.test(html)) html = '<table>' + html + '</table>';
-    const d = doc(html, P);
+    if (/owner-calendar/i.test(html) && !/<table/i.test(html)) html = '<table id="owner-calendar">' + html + '</table>';
+    return html;
+  }
+
+  function addDays(iso, n) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + n);
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  }
+
+  function classStatus(cell) {
+    const cls = ' ' + String(cell.className || '').toLowerCase() + ' ';
+    const yellow = /\byellow/.test(cls);
+    const red = /\bred\b/.test(cls) || /half-checked/.test(cls) || /checked-upper|checked-bottom/.test(cls);
+    const checkOut = /half-checked-upper|checked-upper|red-checked-upper/.test(cls);
+    const checkIn = /half-checked-bottom|checked-bottom|yellow-checked-bottom/.test(cls);
+    const owner = yellow && !/\bred\b/.test(cls);
+    if (checkOut && checkIn) return owner ? 'Owner check-out / check-in' : 'Check-out / check-in';
+    if (checkIn) return owner ? 'Owner check-in' : 'Check-in';
+    if (checkOut) return owner ? 'Owner check-out' : 'Check-out';
+    if (/\byellow\b/.test(cls)) return 'Owner';
+    if (/\bred\b/.test(cls)) return 'Booked';
+    if (red) return 'Booked';
+    return '';
+  }
+
+  function cellPrice(cell) {
+    const tip = tipOf(cell) || cell.getAttribute('title') || cell.getAttribute('data-original-title') || '';
+    const pr = /price\s*:\s*([\d.,]+)/i.exec(tip) || /([\d.,]+)\s*(?:thb|฿)/i.exec(tip);
+    if (pr) return num(pr[1]);
+    const text = txt(cell);
+    if (/^\d[\d.,]*$/.test(text) && text.length > 2) return num(text);
+    return 0;
+  }
+
+  function headerDays(table) {
+    const rows = [...(table.tHead ? table.tHead.rows : table.rows)];
+    let best = [];
+    rows.forEach(r => {
+      const labels = [...r.cells].map(txt);
+      const days = labels.filter(x => /^\d{1,2}$/.test(x) || /^\d{1,2}[\/.\-]\d{1,2}/.test(x));
+      if (days.length > best.length) best = labels;
+    });
+    return best;
+  }
+
+  // Owner portal calendar: #owner-calendar, one column per day, colour classes for booked / half days.
+  function parseOwnerCalendar(text, rangeStart, P) {
+    const d = doc(htmlFromResponse(text), P);
+    const table = d.querySelector('#owner-calendar') || [...d.querySelectorAll('table')].find(t => t.querySelector('td.red, td.yellow, td.half-checked-upper, td.half-checked-bottom, td.gray-color'));
+    if (!table) return [];
+    const heads = headerDays(table);
+    const bodyRows = [...(table.tBodies[0] ? table.tBodies[0].rows : table.rows)].filter(r => r.querySelector('td'));
+    const row = bodyRows.find(r => [...r.cells].some(c => /red|yellow|half-checked|checked-/.test(c.className))) || bodyRows[0];
+    if (!row) return [];
+    const cells = [...row.cells];
+    const labels = heads.filter(x => /^\d{1,2}$/.test(x) || /^\d{1,2}[\/.\-]/.test(x));
+    let dayCells = cells.filter(c => !/gray-color/.test(c.className) && !/^(villa|property|unit)\b/i.test(txt(c)));
+    if (labels.length && dayCells.length > labels.length) dayCells = dayCells.slice(dayCells.length - labels.length);
+    else if (labels.length && cells.length > labels.length) dayCells = cells.slice(cells.length - labels.length);
+    const count = labels.length || dayCells.length;
+    const start = rangeStart || '';
+    const out = [];
+    for (let i = 0; i < count && i < dayCells.length; i++) {
+      const cell = dayCells[i];
+      let date = '';
+      const label = labels[i] || '';
+      const dm = /^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/.exec(label);
+      if (dm && start) {
+        const year = dm[3] ? (dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])) : Number(start.slice(0, 4));
+        date = `${year}-${pad(dm[2])}-${pad(dm[1])}`;
+      } else if (start) date = addDays(start, i);
+      else if (/^\d{1,2}$/.test(label)) date = label;
+      const status = classStatus(cell) || ((/status\s*:/i.exec(tipOf(cell) || '') || [])[1] || '').trim();
+      out.push({ date, status, price: cellPrice(cell), tip: tipOf(cell) || cell.className || '', kind: /owner/i.test(status) ? 'owner' : (status ? 'guest' : '') });
+    }
+    return out.filter(x => x.date);
+  }
+
+  // Parses the calendar response (HTML, or JSON holding HTML) into one entry per day.
+  function parseCalendar(text, y, m, P, rangeStart) {
+    const start = rangeStart || `${y}-${pad(m)}-01`;
+    const owner = parseOwnerCalendar(text, start, P);
+    if (owner.length) {
+      const prefix = `${y}-${pad(m)}-`;
+      const inMonth = owner.filter(x => x.date.startsWith(prefix));
+      return inMonth.length ? inMonth : owner;
+    }
+    const d = doc(htmlFromResponse(text), P);
     const days = new Date(y, m, 0).getDate();
     const rows = [...d.querySelectorAll('tr')].filter(r => r.cells.length >= days && r.cells.length <= days + 2 && [...r.cells].some(c => tipOf(c) || c.className));
     const row = rows.find(r => r.querySelector('td')) || rows[0];
@@ -185,9 +317,17 @@
       const tip = c ? tipOf(c) : '';
       const st = /status\s*:\s*([^,]+)/i.exec(tip);
       const pr = /price\s*:\s*([\d.,]+)/i.exec(tip);
-      out.push({ date: `${y}-${pad(m)}-${pad(i + 1)}`, status: st ? st[1].trim() : '', price: pr ? num(pr[1]) : 0, tip });
+      const status = st ? st[1].trim() : (c ? classStatus(c) : '');
+      out.push({ date: `${y}-${pad(m)}-${pad(i + 1)}`, status, price: pr ? num(pr[1]) : (c ? cellPrice(c) : 0), tip, kind: /owner/i.test(status) ? 'owner' : (status ? 'guest' : '') });
     }
     return out;
+  }
+
+  function occupiedNight(status) {
+    const s = String(status || '').toLowerCase();
+    if (!s) return false;
+    const isOut = /check\s*-?\s*out/.test(s), isIn = /check\s*-?\s*in/.test(s);
+    return !isOut || isIn;
   }
 
   // Groups day entries into stays: a stay runs from a check-in day up to (not including) its check-out day.
@@ -196,20 +336,20 @@
     let cur = null;
     const close = (end) => { if (cur) { cur.checkout = end; stays.push(cur); cur = null; } };
     dayList.forEach((x, i) => {
-      const s = x.status.toLowerCase();
+      const s = String(x.status || '').toLowerCase();
       const isIn = /check\s*-?\s*in/.test(s), isOut = /check\s*-?\s*out/.test(s);
       if (isOut) close(x.date);
-      if (isIn || (!cur && s && !isOut)) {
+      if (isIn || (!cur && occupiedNight(s))) {
         close(x.date);
-        cur = { checkin: x.date, checkout: null, nights: 0, total: 0, status: x.status, fromBefore: !isIn && i === 0 };
+        cur = { checkin: x.date, checkout: null, nights: 0, total: 0, status: x.status, kind: x.kind || (/owner/i.test(s) ? 'owner' : 'guest'), fromBefore: !isIn && i === 0 };
       }
-      if (cur && s && (!isOut || isIn)) { cur.nights++; cur.total += x.price; }
+      if (cur && occupiedNight(s)) { cur.nights++; cur.total += x.price || 0; }
       if (!s && cur) close(x.date);
     });
     if (cur) { cur.ongoing = true; stays.push(cur); }
     return stays;
   }
 
-  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, calendarConfig, monthRange, parseCalendar, staysFrom };
+  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, calendarConfig, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, staysFrom };
   if (typeof module !== 'undefined') module.exports = api; else root.CM = api;
 })(this);
