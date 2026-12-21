@@ -45,6 +45,7 @@
     const res = { property: '', outlook: [], revenue: {}, adr: {}, occupancy: {} };
     const sel = d.querySelector('select option[selected]') || d.querySelector('select option');
     res.property = txt(sel);
+    res.propertyId = sel ? String(sel.getAttribute('value') || '').trim() : '';
     let revSeen = 0;
     headedTables(d).forEach(({ heading, table }) => {
       const hl = heading.toLowerCase();
@@ -192,8 +193,15 @@
       headers: t.rows[0] ? [...t.rows[0].cells].map(txt).slice(0, 10) : []
     }));
     const scripts = [...d.querySelectorAll('script')].map(s => s.textContent || '').join('\n');
-    const urls = [...scripts.matchAll(/(?:url|ajax)\s*[:(]\s*['"]([^'"]+)['"]/g)].map(m => m[1]).filter(u => /^\/|https?:|external-user|payment|payout|report/i.test(u)).slice(0, 8);
-    return { login: isLoginPage(html), hasTable: at >= 0, tables, urls, sample: flat.slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1500) };
+    const srcs = [...d.querySelectorAll('script[src]')].map(s => s.getAttribute('src') || '').filter(Boolean).slice(0, 12);
+    const blob = scripts + '\n' + String(html || '');
+    const urls = [...new Set([
+      ...[...blob.matchAll(/(?:url|ajax)\s*[:(]\s*['"]([^'"]+)['"]/g)].map(m => m[1]),
+      ...[...blob.matchAll(/['"]((?:https?:\/\/[^'"]+)?\/VM\/[^'"]+)['"]/g)].map(m => m[1])
+    ])].filter(u => /payment|payout|report|villa/i.test(u)).slice(0, 10);
+    const mark = blob.search(/zero_config|DataTable|payment-report|getBusinessUnitVilla/i);
+    const hint = mark >= 0 ? blob.slice(Math.max(0, mark - 120), mark + 500).replace(/\s+/g, ' ') : '';
+    return { login: isLoginPage(html), hasTable: at >= 0, tables, urls, srcs, hint, sample: flat.slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1500) };
   }
 
   // ---- booking calendar ----
@@ -277,7 +285,7 @@
     });
     if (token && fields._csrfToken == null) fields._csrfToken = token;
     const villaEl = d.querySelector('#villa, select[name=villa], select[name=villa_id], input[name=villa_id]');
-    const villaId = fields.villa_id || (villaEl ? fieldValue(villaEl) : '') || '';
+    const villaId = usableVillaId(fields.villa_id) || usableVillaId(villaEl ? fieldValue(villaEl) : '') || villaIdFrom(html, P);
     if (villaId) fields.villa_id = villaId;
     const rangeKey = Object.keys(fields).find(k => RANGE.test(fields[k] || '')) || (Object.prototype.hasOwnProperty.call(fields, 'date_range') ? 'date_range' : null);
     const monthKey = Object.keys(fields).find(k => /^(mm|month)$/i.test(k)) || null;
@@ -288,7 +296,7 @@
       const before = script.slice(Math.max(0, call.index - 16), call.index);
       if (!/function\s+$/.test(before)) calls.push(call[0]);
     }
-    const pickerAt = script.search(/daterangepicker|datepicker\s*\(|date_range/);
+    const pickerAt = script.search(/lastDay|firstDay|daterangepicker|datepicker\s*\(|date_range/);
     const hint = [
       calls.slice(0, 6).join('\n'),
       pickerAt >= 0 ? script.slice(Math.max(0, pickerAt - 180), pickerAt + 420) : ''
@@ -296,23 +304,55 @@
     return { url, fields, rangeKey, monthKey, yearKey, token, villaId, found: !!fn, snippet: snip.slice(0, 3000), hint };
   }
 
-  function villaIdFrom(html, P) {
+  function usableVillaId(v) {
+    const s = String(v || '').trim();
+    return /^[1-9]\d*$/.test(s) ? s : '';
+  }
+
+  function villaIdFrom(html, P, property) {
     const d = doc(html, P);
+    const wanted = String(property || '').toLowerCase();
+    const options = [...d.querySelectorAll('select option')].map(o => ({
+      id: usableVillaId(o.getAttribute('value')),
+      name: txt(o).toLowerCase(),
+      selected: o.hasAttribute('selected')
+    })).filter(o => o.id);
+    const named = wanted && options.find(o => o.name && (o.name.includes(wanted) || wanted.includes(o.name)));
+    if (named) return named.id;
+    const selected = options.find(o => o.selected);
+    if (selected) return selected.id;
+    if (options.length === 1) return options[0].id;
     const sels = ['#villa', 'select[name=villa]', 'select[name=villa_id]', 'input[name=villa_id]', 'input[name=villa]'];
     for (const s of sels) {
       const el = d.querySelector(s);
-      if (el && el.tagName === 'SELECT') {
-        const chosen = el.querySelector('option[selected]') || el.options[el.selectedIndex] || el.options[0];
-        const v = chosen ? String(chosen.getAttribute('value') || '').trim() : '';
-        if (/^\d+$/.test(v)) return v;
-      }
-      const v = el ? String(fieldValue(el) || '').trim() : '';
-      if (/^\d+$/.test(v)) return v;
+      const v = usableVillaId(el ? fieldValue(el) : '');
+      if (v) return v;
     }
-    const opt = [...d.querySelectorAll('select option[selected], select option')].map(o => String(o.getAttribute('value') || '').trim()).find(v => /^\d+$/.test(v));
-    if (opt) return opt;
-    const m = /[?&]villa_id=(\d+)/i.exec(html) || /["']villa_id["']\s*[:=]\s*["']?(\d+)/i.exec(html);
+    if (options[0]) return options[0].id;
+    const m = /[?&]villa_id=([1-9]\d*)/i.exec(html) || /["']villa_id["']\s*[:=]\s*["']?([1-9]\d*)/i.exec(html);
     return m ? m[1] : '';
+  }
+
+  function villaIdFromPayload(text, property, P) {
+    const raw = String(text || '').trim();
+    if (raw.startsWith('<')) return villaIdFrom(raw, P, property);
+    let data;
+    try { data = JSON.parse(raw); } catch (e) { return villaIdFrom(raw, P, property); }
+    const rows = [];
+    (function walk(v) {
+      if (!v) return;
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (typeof v === 'object') {
+        const id = usableVillaId(v.villa_id || v.villaId || v.id || v.value);
+        const name = String(v.villa || v.name || v.property || v.label || v.villa_name || '');
+        if (id) rows.push({ id, name: name.toLowerCase() });
+        else Object.values(v).forEach(walk);
+      }
+    })(data);
+    const wanted = String(property || '').toLowerCase();
+    const named = wanted && rows.find(r => r.name && (r.name.includes(wanted) || wanted.includes(r.name)));
+    if (named) return named.id;
+    return rows.length === 1 ? rows[0].id : '';
   }
 
   // The bookings page asks for one month at a time. The live date-range text is filled in by the page script, so try the month fields first.
@@ -553,6 +593,6 @@
     return stays;
   }
 
-  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, parsePayoutPayload, payoutDiag, calendarConfig, villaIdFrom, calendarAttempts, portalError, bookingJsonOk, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
+  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, parsePayoutPayload, payoutDiag, calendarConfig, villaIdFrom, villaIdFromPayload, usableVillaId, calendarAttempts, portalError, bookingJsonOk, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
   if (typeof module !== 'undefined') module.exports = api; else root.CM = api;
 })(this);

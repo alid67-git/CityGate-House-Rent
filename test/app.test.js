@@ -94,6 +94,9 @@ const tokenPage = calPage.replace('<script>', '<script>\nvar csrfToken = "abc123
 assert(CM.calendarConfig(tokenPage, P).token === 'abc123token', 'csrf token read from page script');
 assert(CM.calendarConfig(calPage, P).villaId === '9', 'villa id read for the calendar request');
 assert(CM.villaIdFrom('<select id="villa"><option value="4">Other</option><option value="9" selected>P111</option></select>', P) === '9', 'selected villa id');
+assert(CM.villaIdFrom('<select id="villa"><option value="0" selected>All</option><option value="77">Citygate P111</option></select>', P, 'Citygate P111') === '77', 'villa id 0 is ignored and the property name is used');
+assert(CM.villaIdFromPayload(JSON.stringify([{ id: 0, name: 'All' }, { id: 77, villa: 'Citygate P111' }]), 'P111', P) === '77', 'villa list payload picks the named property');
+assert(CM.usableVillaId('0') === '' && CM.usableVillaId('77') === '77', 'zero is not a villa id');
 
 const liveCal = `<!DOCTYPE html><html><body>
 <select id="villa" name="villa"><option value="42" selected>Citygate P111</option></select>
@@ -127,6 +130,8 @@ const spacedPay = '<html><head>' + ' '.repeat(80) + '<script src="/VM/js/app.js"
 const payDiag = CM.payoutDiag(spacedPay, P);
 assert(payDiag.sample.startsWith('<table'), 'payout sample starts at the table, got ' + payDiag.sample.slice(0, 40));
 assert(payDiag.tables[0] && payDiag.tables[0].headers[0] === 'Document', 'payout diagnostic lists table headers');
+const ajaxPay = CM.payoutDiag('<table class="payment-report-v2-table"><tbody></tbody></table><script>$("#zero_config").DataTable({ ajax: "/VM/external-user/getPaymentReportV2" });</script>', P);
+assert(ajaxPay.urls.includes('/VM/external-user/getPaymentReportV2'), 'payout diagnostic finds the table ajax url');
 const loosePays = CM.parsePayouts('<table><tr><td>P111</td><td>Dec statement</td><td>01-12-2026</td><td>31-12-2026</td><td>12,450.50</td><td><a href="/VM/external-user/report.pdf">PDF</a></td></tr></table>', P);
 assert(loosePays.length === 1 && loosePays[0].links[0] === '/VM/external-user/report.pdf', 'payout row parsed from dates and a pdf link');
 const jsonPays = CM.parsePayoutPayload(JSON.stringify({ data: [{ property: 'P111', document: 'Dec', start: '01-12-2026', end: '31-12-2026', payment: '100.00', pdf: '/VM/a.pdf' }] }), P);

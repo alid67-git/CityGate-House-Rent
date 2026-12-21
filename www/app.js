@@ -90,16 +90,44 @@
     return parsed;
   }
 
+  async function portalPost(path, fields, token) {
+    const body = { ...fields };
+    if (token) body._csrfToken = token;
+    const r = await fetch(BASE + path, {
+      method: 'POST', credentials: 'include',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-Token': token || ''
+      },
+      body: new URLSearchParams(body).toString()
+    });
+    return r.text();
+  }
+
+  async function resolveVilla(page, perfHtml, cfg, property) {
+    const perfId = CM.usableVillaId((CM.parsePerformance(perfHtml || '') || {}).propertyId);
+    let villa = CM.usableVillaId(cfg.villaId) || CM.usableVillaId(cfg.fields.villa_id) || CM.villaIdFrom(page, null, property) || perfId || CM.villaIdFrom(perfHtml || '', null, property);
+    if (!villa) villa = CM.villaIdFrom(await get('/VM/external-user/property/list'), null, property);
+    if (!villa) {
+      try {
+        const listed = await portalPost('/VM/common/getBusinessUnitVilla', { business_unit: cfg.fields.business_unit || '' }, cfg.token);
+        villa = CM.villaIdFromPayload(listed, property);
+      } catch (e) {}
+    }
+    return villa || '';
+  }
+
   async function pullCalendar(perfHtml) {
     const page = await get('/VM/external-user/bookings');
     const cfg = CM.calendarConfig(page);
-    let villa = cfg.villaId || cfg.fields.villa_id || CM.villaIdFrom(page) || CM.villaIdFrom(perfHtml || '');
-    if (!villa) villa = CM.villaIdFrom(await get('/VM/external-user/property/list'));
+    const property = (data && data.property) || CM.parsePerformance(perfHtml || '').property || '';
+    const villa = await resolveVilla(page, perfHtml, cfg, property);
     const pageRange = cfg.rangeKey ? cfg.fields[cfg.rangeKey] : '';
     diag.calendar = {
       url: cfg.url, keys: ['villa_id', cfg.monthKey || 'month', cfg.yearKey || 'year', cfg.rangeKey || 'date_range'],
       rangeKey: cfg.rangeKey, monthKey: cfg.monthKey, yearKey: cfg.yearKey, found: cfg.found,
-      token: cfg.token ? cfg.token.length : 0, villa: villa || '', pageRange, hint: cfg.hint || '', snippet: cfg.snippet
+      token: cfg.token ? cfg.token.length : 0, villa: villa || '', property, pageRange, hint: cfg.hint || '', snippet: cfg.snippet
     };
     const now0 = new Date();
     const pageStart = CM.rangeStartIso(pageRange) || `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}-01`;
@@ -126,8 +154,9 @@
           diag.calendar.via = attempt.label;
           break;
         }
-        if (CM.bookingJsonOk(res.text) && !diag.calendar.jsonSample) diag.calendar.jsonSample = res.text.replace(/\s+/g, ' ').slice(0, 500);
+        if (CM.bookingJsonOk(res.text) && !diag.calendar.jsonSample) diag.calendar.jsonSample = res.text.replace(/\s+/g, ' ').slice(0, 700);
       }
+      if (parsed.length && !parsed.some(day => day.status) && last && !diag.calendar.jsonSample) diag.calendar.jsonSample = last.text.replace(/\s+/g, ' ').slice(0, 700);
       if (parsed.length) days = mergeDays(days, parsed);
       else if (last) diag.calendar['raw_' + y + '_' + m] = { status: last.status, via: last.attempt, error: CM.portalError(last.text), sample: last.text.replace(/\s+/g, ' ').slice(0, 400) };
     }
@@ -144,15 +173,30 @@
     }
     const pay = await get('/VM/external-user/payment-report-v2');
     const p = CM.parsePerformance(perf);
+    data = data || {};
+    data.property = p.property;
     p.payouts = CM.parsePayoutPayload(pay);
     if (!p.payouts.length) {
-      const info = CM.payoutDiag(pay);
+      let blob = pay;
+      const srcs = [...pay.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map(m => m[1]);
+      for (const src of srcs) {
+        const path = src.startsWith('http') ? src.replace(/^https?:\/\/[^/]+/i, '') : (src.startsWith('/') ? src : '/VM/' + src.replace(/^(\.\/)+/, ''));
+        if (!/^\/VM\/[A-Za-z0-9_./?-]+\.js(?:\?|$)/.test(path) || /datatables|jquery|bootstrap|moment|select2|popper/i.test(path)) continue;
+        try { blob += '\n' + await get(path); } catch (e) {}
+      }
+      const info = CM.payoutDiag(blob);
+      const token = CM.calendarConfig(pay).token;
       for (const raw of info.urls || []) {
         const path = raw.startsWith('http') ? raw.replace(/^https?:\/\/[^/]+/i, '') : (raw.startsWith('/') ? raw : '/VM/' + raw.replace(/^(\.\/)+/, ''));
-        if (!/^\/VM\/[A-Za-z0-9_./?-]+$/.test(path) || !/payment|payout|report/i.test(path)) continue;
+        if (!/^\/VM\/[A-Za-z0-9_./?-]+$/.test(path) || /payment-report-v2\/?$/.test(path) || /getBusinessUnitVilla/.test(path)) continue;
+        if (!/payment|payout|report/i.test(path)) continue;
         try {
-          const extra = await get(path);
-          const rows = CM.parsePayoutPayload(extra);
+          let extra = await get(path + (path.includes('?') ? '&' : '?') + 'draw=1&start=0&length=100');
+          let rows = CM.parsePayoutPayload(extra);
+          if (!rows.length) {
+            extra = await portalPost(path, { draw: '1', start: '0', length: '100' }, token);
+            rows = CM.parsePayoutPayload(extra);
+          }
           if (rows.length) { p.payouts = rows; break; }
         } catch (e) {}
       }
@@ -532,7 +576,8 @@
       const apk = (rel.assets || []).find(a => a.name === 'CitygateP111.apk');
       pendingUpdate = { version: remote.version, apk: (apk && apk.browser_download_url) || APK_URL };
       $('updVer').textContent = remote.version;
-      $('updText').textContent = 'Telefondaki sürüm ' + localVersion + '. Yeni sürümü yükle.';
+      $('updText').textContent = 'Telefondaki sürüm ' + localVersion + '. İndirme Chrome’da açılır.';
+      if ($('updLink')) { $('updLink').href = pendingUpdate.apk; $('updLink').textContent = pendingUpdate.apk; }
       $('updBar').classList.remove('hide');
     } catch (e) {}
   }
@@ -546,24 +591,16 @@
     }
     const P = window.Capacitor && window.Capacitor.Plugins;
     $('updGo').disabled = true;
-    $('updGo').textContent = 'İndiriliyor…';
+    $('updGo').textContent = 'Chrome açılıyor…';
     try {
-      if (P && P.Filesystem && P.Filesystem.downloadFile && P.FileOpener) {
-        const dl = await P.Filesystem.downloadFile({ url: apkUrl, path: 'CitygateP111.apk', directory: 'CACHE' });
-        const info = await P.Filesystem.stat({ path: 'CitygateP111.apk', directory: 'CACHE' });
-        if (!info || info.size < 1000000) throw new Error('APK eksik indi');
-        const uri = (await P.Filesystem.getUri({ path: 'CitygateP111.apk', directory: 'CACHE' })).uri || dl.path;
-        $('updText').textContent = 'Kurulum ekranı açılıyor. İzin sorulursa Citygate P111 için yüklemeye izin ver.';
-        await P.FileOpener.open({ filePath: uri, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
-      } else {
-        window.open(apkUrl, '_blank');
-      }
+      $('updText').textContent = 'İndirme Chrome’da açılır. Dosya inince kur.';
+      if (P && P.Browser && P.Browser.open) await P.Browser.open({ url: apkUrl });
+      else window.open(apkUrl, '_system');
     } catch (e) {
-      $('updText').textContent = 'Kurulum açılmadı. Tarayıcıdan indir: ' + apkUrl;
-      window.open(apkUrl, '_blank');
+      $('updText').textContent = 'Chrome açılmadı. Bu bağlantıyı kopyala: ' + apkUrl;
     } finally {
       $('updGo').disabled = false;
-      $('updGo').textContent = 'Yeni sürümü yükle';
+      $('updGo').textContent = 'Chrome’da indir';
     }
   }
 
