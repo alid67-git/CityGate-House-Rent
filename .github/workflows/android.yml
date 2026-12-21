@@ -28,15 +28,24 @@ jobs:
 
       - name: Write version file
         run: |
-          VER=$(node -p "require('./package.json').version")
+          VER=$(node scripts/version.js version)
           printf '{"version":"%s","apk":"CitygateP111.apk"}\n' "$VER" > version.json
           cp version.json www/version.json
+          echo "VERSION=$VER" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(node scripts/version.js code)" >> "$GITHUB_ENV"
+          echo "TAG=$(node scripts/version.js tag)" >> "$GITHUB_ENV"
 
       - name: Create Android project
         run: |
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+
+      - name: Stamp Android version
+        run: |
+          sed -i "s/versionCode [0-9][0-9]*/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -66,18 +75,22 @@ jobs:
             $BT/apksigner sign --ks tmp.jks --ks-pass pass:android --ks-key-alias citygate --out CitygateP111.apk aligned.apk
           fi
           $BT/apksigner verify CitygateP111.apk
+          cp CitygateP111.apk "CitygateP111-${VERSION}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: CitygateP111-android
-          path: CitygateP111.apk
+          path: |
+            CitygateP111.apk
+            CitygateP111-${{ env.VERSION }}.apk
 
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-${{ github.run_number }}
-          name: Android build ${{ github.run_number }}
+          tag_name: ${{ env.TAG }}
+          name: Citygate P111 ${{ env.VERSION }}
           files: |
             CitygateP111.apk
+            CitygateP111-${{ env.VERSION }}.apk
             version.json
           make_latest: true

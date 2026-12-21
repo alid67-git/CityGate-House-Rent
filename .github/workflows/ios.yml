@@ -21,11 +21,23 @@ jobs:
       - name: Install
         run: npm install
 
+      - name: Read version
+        run: |
+          echo "VERSION=$(node scripts/version.js version)" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(node scripts/version.js code)" >> "$GITHUB_ENV"
+          echo "TAG=$(node scripts/version.js tag)" >> "$GITHUB_ENV"
+
       - name: Create iOS project
         run: |
           npx cap add ios
           npx capacitor-assets generate --ios
           npx cap sync ios
+
+      - name: Stamp iOS version
+        run: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${VERSION_CODE}" "$PLIST"
 
       - name: Build (no code signing)
         run: |
@@ -39,16 +51,21 @@ jobs:
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qr CitygateP111-unsigned.ipa Payload
+          cp CitygateP111-unsigned.ipa "CitygateP111-${VERSION}-unsigned.ipa"
 
       - uses: actions/upload-artifact@v4
         with:
           name: CitygateP111-ios
-          path: CitygateP111-unsigned.ipa
+          path: |
+            CitygateP111-unsigned.ipa
+            CitygateP111-${{ env.VERSION }}-unsigned.ipa
 
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ios-${{ github.run_number }}
-          name: iOS build ${{ github.run_number }}
-          files: CitygateP111-unsigned.ipa
+          tag_name: ${{ env.TAG }}
+          name: Citygate P111 ${{ env.VERSION }}
+          files: |
+            CitygateP111-unsigned.ipa
+            CitygateP111-${{ env.VERSION }}-unsigned.ipa
           make_latest: false
