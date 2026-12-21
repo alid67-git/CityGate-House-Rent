@@ -156,7 +156,10 @@
         }
         if (CM.bookingJsonOk(res.text) && !diag.calendar.jsonSample) diag.calendar.jsonSample = res.text.replace(/\s+/g, ' ').slice(0, 700);
       }
-      if (parsed.length && !parsed.some(day => day.status) && last && !diag.calendar.jsonSample) diag.calendar.jsonSample = last.text.replace(/\s+/g, ' ').slice(0, 700);
+      if (parsed.length && !parsed.some(day => day.status) && last) {
+        if (!diag.calendar.jsonSample) diag.calendar.jsonSample = last.text.replace(/\s+/g, ' ').slice(0, 700);
+        diag.calendar.availability = CM.bookingAvailabilities(last.text);
+      }
       if (parsed.length) days = mergeDays(days, parsed);
       else if (last) diag.calendar['raw_' + y + '_' + m] = { status: last.status, via: last.attempt, error: CM.portalError(last.text), sample: last.text.replace(/\s+/g, ' ').slice(0, 400) };
     }
@@ -186,10 +189,12 @@
       }
       const info = CM.payoutDiag(blob);
       const token = CM.calendarConfig(pay).token;
-      for (const raw of info.urls || []) {
+      const tableUrl = info.tableUrl || CM.payoutTableUrl(blob);
+      const tryUrls = [tableUrl].concat(info.urls || []).filter(Boolean);
+      for (const raw of tryUrls) {
         const path = raw.startsWith('http') ? raw.replace(/^https?:\/\/[^/]+/i, '') : (raw.startsWith('/') ? raw : '/VM/' + raw.replace(/^(\.\/)+/, ''));
         if (!/^\/VM\/[A-Za-z0-9_./?-]+$/.test(path) || /payment-report-v2\/?$/.test(path) || /getBusinessUnitVilla/.test(path)) continue;
-        if (!/payment|payout|report/i.test(path)) continue;
+        if (raw !== tableUrl && !/payment|payout|report/i.test(path)) continue;
         try {
           let extra = await get(path + (path.includes('?') ? '&' : '?') + 'draw=1&start=0&length=100');
           let rows = CM.parsePayoutPayload(extra);

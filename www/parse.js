@@ -199,9 +199,17 @@
       ...[...blob.matchAll(/(?:url|ajax)\s*[:(]\s*['"]([^'"]+)['"]/g)].map(m => m[1]),
       ...[...blob.matchAll(/['"]((?:https?:\/\/[^'"]+)?\/VM\/[^'"]+)['"]/g)].map(m => m[1])
     ])].filter(u => /payment|payout|report|villa/i.test(u)).slice(0, 10);
-    const mark = blob.search(/zero_config|DataTable|payment-report|getBusinessUnitVilla/i);
-    const hint = mark >= 0 ? blob.slice(Math.max(0, mark - 120), mark + 500).replace(/\s+/g, ' ') : '';
-    return { login: isLoginPage(html), hasTable: at >= 0, tables, urls, srcs, hint, sample: flat.slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1500) };
+    const mark = blob.search(/\.DataTable\s*\(|zero_config|payment-report|getBusinessUnitVilla/i);
+    const hint = mark >= 0 ? blob.slice(Math.max(0, mark - 80), mark + 1400).replace(/\s+/g, ' ') : '';
+    return { login: isLoginPage(html), hasTable: at >= 0, tables, urls, srcs, hint, tableUrl: payoutTableUrl(blob), sample: flat.slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1500) };
+  }
+
+  function payoutTableUrl(html) {
+    const blob = String(html || '');
+    const at = blob.search(/\$\(\s*['"]#zero_config['"]\s*\)\.DataTable|\.DataTable\s*\(/);
+    const slice = at >= 0 ? blob.slice(at, at + 1800) : '';
+    const m = /(?:ajax|url)\s*:\s*(?:\{[\s\S]{0,240}?url\s*:\s*)?['"]([^'"]+)['"]/.exec(slice);
+    return m ? m[1] : '';
   }
 
   // ---- booking calendar ----
@@ -468,15 +476,28 @@
     return '';
   }
 
+  function availabilityStatus(value) {
+    const s = String(value || '').trim();
+    if (!s || /^(empty|available|free|open)$/i.test(s)) return '';
+    const fake = { className: s, querySelectorAll: () => [], getAttribute: () => null };
+    const fromClass = classStatus(fake);
+    if (fromClass) return fromClass;
+    if (/check\s*-?\s*in|arrival/i.test(s)) return 'Check-in';
+    if (/check\s*-?\s*out|departure/i.test(s)) return 'Check-out';
+    if (/owner|yellow/i.test(s)) return 'Owner';
+    if (/book|occup|reserv|guest|confirm|block|red/i.test(s)) return 'Booked';
+    return s;
+  }
+
   function cellFromJson(cell) {
     if (cell == null || cell === '') return { className: '', price: 0, status: '' };
     if (typeof cell === 'string' || typeof cell === 'number') {
       const cls = String(cell);
-      return { className: cls, price: 0, status: '' };
+      return { className: cls, price: 0, status: availabilityStatus(cls) };
     }
-    const cls = cell.class || cell.className || cell.cls || cell.status_class || '';
-    const status = cell.status || cell.booking_status || cell.title || '';
-    return { className: String(cls), price: num(cell.price || cell.rate || cell.amount || 0), status: String(status || '') };
+    const availability = cell.availability || cell.status || cell.booking_status || cell.title || '';
+    const cls = cell.class || cell.className || cell.cls || cell.status_class || availability || '';
+    return { className: String(cls), price: num(cell.price || cell.rate || cell.amount || 0), status: availabilityStatus(availability || cls) };
   }
 
   // The bookings endpoint returns JSON; the portal page builds #owner-calendar in the browser.
@@ -487,20 +508,38 @@
     if (res.response && res.response !== 'success') return [];
     const daysName = res.days_name || res.days || null;
     const result = res.result || res.data || null;
-    if (!daysName || !result) return [];
-    const dates = Object.keys(daysName);
+    if (!result) return [];
     const rows = Array.isArray(result) ? result : Object.values(result);
     const wanted = String(property || '').toLowerCase();
     const row = rows.find(r => wanted && String(r.villa || r.property || '').toLowerCase().includes(wanted)) || rows[0];
     if (!row) return [];
+    const rowDates = row.dates && typeof row.dates === 'object' ? row.dates : null;
+    const dates = daysName ? Object.keys(daysName) : (rowDates ? Object.keys(rowDates) : []);
+    if (!dates.length) return [];
     return dates.map((key, i) => {
       const date = dayKeyIso(key) || '';
-      const raw = row[key] != null ? row[key] : (row.days && row.days[key] != null ? row.days[key] : (row[i + 1] != null ? row[i + 1] : row[String(i + 1)]));
+      const raw = rowDates && rowDates[key] != null ? rowDates[key] : (row[key] != null ? row[key] : (row.days && row.days[key] != null ? row.days[key] : (row[i + 1] != null ? row[i + 1] : row[String(i + 1)])));
       const cell = cellFromJson(raw);
       const fake = { className: cell.className, querySelectorAll: () => [], getAttribute: () => null };
-      const status = classStatus(fake) || cell.status;
+      const status = cell.status || classStatus(fake);
       return { date, status, price: cell.price, tip: cell.className || cell.status, kind: /owner/i.test(status) ? 'owner' : (status ? 'guest' : '') };
     }).filter(x => x.date);
+  }
+
+  function bookingAvailabilities(text) {
+    let res;
+    try { res = JSON.parse(text); } catch (e) { return []; }
+    const result = res && (res.result || res.data);
+    const rows = Array.isArray(result) ? result : (result ? Object.values(result) : []);
+    const found = new Set();
+    rows.forEach(row => {
+      const dates = row && row.dates && typeof row.dates === 'object' ? Object.values(row.dates) : [];
+      dates.forEach(cell => {
+        const v = cell && typeof cell === 'object' ? (cell.availability || cell.status || '') : cell;
+        if (v != null && String(v) !== '') found.add(String(v));
+      });
+    });
+    return [...found].slice(0, 12);
   }
 
   // Owner portal calendar: #owner-calendar, one column per day, colour classes for booked / half days.
@@ -593,6 +632,6 @@
     return stays;
   }
 
-  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, parsePayoutPayload, payoutDiag, calendarConfig, villaIdFrom, villaIdFromPayload, usableVillaId, calendarAttempts, portalError, bookingJsonOk, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
+  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, parsePayoutPayload, payoutDiag, payoutTableUrl, calendarConfig, villaIdFrom, villaIdFromPayload, usableVillaId, calendarAttempts, portalError, bookingJsonOk, bookingAvailabilities, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
   if (typeof module !== 'undefined') module.exports = api; else root.CM = api;
 })(this);
