@@ -1,21 +1,22 @@
 {
   "name": "citygate-p111",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "private": true,
   "description": "Citygate P111 - Club Miracle owner portal app",
   "scripts": {
     "sync": "cap sync"
   },
   "dependencies": {
+    "@capacitor-community/file-opener": "^7.0.1",
     "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0",
-    "@capacitor/ios": "^7.0.0",
-    "@capacitor/preferences": "^7.0.0",
     "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.0.0",
     "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/ios": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.7",
-    "@capacitor/share": "^7.0.4",
-    "@capacitor-community/file-opener": "^7.0.1"
+    "@capacitor/preferences": "^7.0.0",
+    "@capacitor/share": "^7.0.4"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
