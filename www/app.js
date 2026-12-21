@@ -7,6 +7,9 @@
   const fmt = n => Math.round(n || 0).toLocaleString('tr-TR');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const RELEASES = 'https://api.github.com/repos/alid67-git/CityGate-House-Rent/releases/latest';
+  const APK_URL = 'https://github.com/alid67-git/CityGate-House-Rent/releases/latest/download/CitygateP111.apk';
+  let localVersion = '0.0.0', pendingUpdate = null;
 
   // ---- storage (Capacitor Preferences on device, localStorage in a browser) ----
   const Pref = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences;
@@ -444,12 +447,76 @@
     try { await navigator.clipboard.writeText(info); $('diagMsg').textContent = 'Kopyalandı. Claude sohbetine yapıştır.'; }
     catch (e) { $('diagOut').value = info; $('diagOut').classList.remove('hide'); $('diagMsg').textContent = 'Kutudaki metni seçip kopyala.'; }
   };
+  async function readLocalVersion() {
+    try {
+      const r = await fetch('version.json', { cache: 'no-store' });
+      const j = await r.json();
+      if (j && j.version) localVersion = j.version;
+    } catch (e) {}
+    const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (AppP && AppP.getInfo) {
+      try {
+        const info = await AppP.getInfo();
+        if (info && info.version) localVersion = info.version;
+      } catch (e) {}
+    }
+    if ($('appVer')) $('appVer').textContent = 'Sürüm ' + localVersion;
+  }
+
+  async function checkUpdate() {
+    await readLocalVersion();
+    try {
+      const r = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) return;
+      const rel = await r.json();
+      const asset = (rel.assets || []).find(a => a.name === 'version.json');
+      if (!asset) return;
+      const vr = await fetch(asset.browser_download_url);
+      if (!vr.ok) return;
+      const remote = await vr.json();
+      if (!remote || !UPDATE.isNewer(remote.version, localVersion)) return;
+      pendingUpdate = remote;
+      $('updVer').textContent = remote.version;
+      $('updText').textContent = 'Telefondaki sürüm ' + localVersion + '. Yeni sürümü yükle.';
+      $('updBar').classList.remove('hide');
+    } catch (e) {}
+  }
+
+  async function installUpdate() {
+    const platform = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web';
+    if (platform === 'ios') {
+      window.open('https://github.com/alid67-git/CityGate-House-Rent/releases/latest', '_blank');
+      return;
+    }
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    $('updGo').disabled = true;
+    $('updGo').textContent = 'İndiriliyor…';
+    try {
+      if (P && P.CapacitorHttp && P.Filesystem && P.FileOpener) {
+        const r = await P.CapacitorHttp.request({ url: APK_URL, method: 'GET', responseType: 'blob' });
+        const w = await P.Filesystem.writeFile({ path: 'CitygateP111.apk', data: r.data, directory: 'CACHE' });
+        await P.FileOpener.open({ filePath: w.uri, contentType: 'application/vnd.android.package-archive' });
+      } else {
+        window.open(APK_URL, '_blank');
+      }
+    } catch (e) {
+      $('updText').textContent = 'İndirme açılamadı. Releases sayfasından CitygateP111.apk dosyasını kur.';
+      window.open(APK_URL, '_blank');
+    } finally {
+      $('updGo').disabled = false;
+      $('updGo').textContent = 'Yeni sürümü yükle';
+    }
+  }
+
   const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if (AppP) AppP.addListener('appStateChange', st => {
+    if (st.isActive) checkUpdate();
     if (st.isActive && creds && (!data || Date.now() - data.fetchedAt > 10 * 60 * 1000)) refresh();
   });
+  $('updGo').onclick = installUpdate;
 
   (async function boot() {
+    checkUpdate();
     try { rates = { ...rates, ...JSON.parse((await store.get('rates')) || '{}') }; } catch (e) {}
     const u = await store.get('user'), p = await store.get('pass');
     if (u) $('u').value = u;

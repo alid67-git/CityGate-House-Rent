@@ -26,6 +26,12 @@ jobs:
       - name: Install
         run: npm install
 
+      - name: Write version file
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          printf '{"version":"%s","apk":"CitygateP111.apk"}\n' "$VER" > version.json
+          cp version.json www/version.json
+
       - name: Create Android project
         run: |
           npx cap add android
@@ -71,5 +77,7 @@ jobs:
         with:
           tag_name: android-${{ github.run_number }}
           name: Android build ${{ github.run_number }}
-          files: CitygateP111.apk
+          files: |
+            CitygateP111.apk
+            version.json
           make_latest: true
