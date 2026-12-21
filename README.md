@@ -13,13 +13,23 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 
 **Android:** Releases bölümünden en son `CitygateP111.apk` dosyasını telefona indir, aç, "bilinmeyen kaynaklardan yüklemeye izin ver" de. 1.4.0 ve sonrası uygulama açılınca GitHub’daki yeni sürümü kontrol eder ve “Yeni sürümü yükle” der. Bu denetim ilk kez 1.4.0 ile geldiği için o sürüm bir kez elle kurulmalıdır.
 
+## Sürüm
+
+Tek kaynak `package.json` içindeki `version` alanıdır. Biçim `X.Y.Z` olur.
+
+- Kullanıcıya görünen değişikliklerde sürüm yükseltilir.
+- Android ve iOS aynı `vX.Y.Z` GitHub Release’ine çıkar.
+- Release içinde `CitygateP111.apk`, `CitygateP111-X.Y.Z.apk`, iOS paketleri ve `version.json` durur.
+- Uygulama kurulu sürümü `version.json` ile karşılaştırır. Kurulu sürüm daha eskiyse “Yeni sürümü yükle” der.
+- Android `versionCode`, `X.Y.Z` değerinden üretilir: `X*10000 + Y*100 + Z`. Yeni sürüm eskisinin üstüne kurulabilsin diye bu sayı her sürümde artar.
+
 **iPhone:** iOS derlemesi imzasızdır (`CitygateP111-unsigned.ipa`). Yüklemek için:
 - Ücretsiz yol: bilgisayarda Sideloadly veya AltStore ile kendi Apple ID'nle imzalayıp yükle (7 günde bir yenilemek gerekir).
 - Kalıcı yol: Apple Developer hesabı (yıllık 99 $) ile imzalayıp TestFlight'tan yükle.
 
 ## Derleme
 
-GitHub Actions her `main` push'unda iki derleme yapar: `Android APK` ve `iOS (unsigned IPA)`. Çıktılar Releases'a eklenir.
+GitHub Actions her `main` push'unda iki derleme yapar: `Android APK` ve `iOS (unsigned IPA)`. İkisi de `package.json` sürümüyle `vX.Y.Z` Release'ine yazılır. Aynı sürüm yeniden derlenirse aynı Release güncellenir. Yeni bir kullanıcı sürümü için önce `package.json` sürümü yükseltilir.
 
 Android imzası için depo secret'ları: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS` (anahtar adı `citygate`). Secret yoksa geçici anahtarla imzalanır; o zaman güncellemeden önce eski uygulamayı silmek gerekir.
 

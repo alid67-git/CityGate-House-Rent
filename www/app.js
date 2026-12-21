@@ -453,14 +453,17 @@
       const j = await r.json();
       if (j && j.version) localVersion = j.version;
     } catch (e) {}
-    const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-    if (AppP && AppP.getInfo) {
-      try {
-        const info = await AppP.getInfo();
-        if (info && info.version) localVersion = info.version;
-      } catch (e) {}
+    if (localVersion === '0.0.0') {
+      const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (AppP && AppP.getInfo) {
+        try {
+          const info = await AppP.getInfo();
+          if (info && info.version) localVersion = info.version;
+        } catch (e) {}
+      }
     }
     if ($('appVer')) $('appVer').textContent = 'Sürüm ' + localVersion;
+    if ($('loginVer')) $('loginVer').textContent = 'Sürüm ' + localVersion;
   }
 
   async function checkUpdate() {
@@ -470,10 +473,12 @@
       if (!r.ok) return;
       const rel = await r.json();
       const asset = (rel.assets || []).find(a => a.name === 'version.json');
-      if (!asset) return;
-      const vr = await fetch(asset.browser_download_url);
-      if (!vr.ok) return;
-      const remote = await vr.json();
+      let remote = null;
+      if (asset) {
+        const vr = await fetch(asset.browser_download_url);
+        if (vr.ok) remote = await vr.json();
+      }
+      if (!remote && /^v\d+\.\d+\.\d+$/.test(rel.tag_name || '')) remote = { version: rel.tag_name.slice(1) };
       if (!remote || !UPDATE.isNewer(remote.version, localVersion)) return;
       pendingUpdate = remote;
       $('updVer').textContent = remote.version;
