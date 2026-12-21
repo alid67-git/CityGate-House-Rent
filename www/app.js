@@ -58,8 +58,10 @@
     const page = await get('/VM/external-user/bookings');
     const cfg = CM.calendarConfig(page);
     const pageRange = cfg.rangeKey ? cfg.fields[cfg.rangeKey] : '';
-    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, found: cfg.found, pageRange, snippet: cfg.snippet };
-    let days = CM.parseOwnerCalendar(page, CM.rangeStartIso(pageRange) || '');
+    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, monthKey: cfg.monthKey, yearKey: cfg.yearKey, found: cfg.found, pageRange, snippet: cfg.snippet };
+    const now0 = new Date();
+    const pageStart = CM.rangeStartIso(pageRange) || `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}-01`;
+    let days = CM.parseOwnerCalendar(page, pageStart);
     if (!days.length) diag.calendar.pageHasTable = /owner-calendar/i.test(page);
     const now = new Date();
     const months = [];
@@ -70,7 +72,13 @@
     for (const [y, m] of months) {
       const f = { ...cfg.fields };
       const range = CM.monthRange(y, m);
-      if (cfg.rangeKey) f[cfg.rangeKey] = range;
+      f[cfg.rangeKey || 'date_range'] = range;
+      if (cfg.monthKey) f[cfg.monthKey] = pad(m);
+      if (cfg.yearKey) f[cfg.yearKey] = String(y);
+      if (f.month == null) f.month = pad(m);
+      if (f.year == null) f.year = String(y);
+      if (f.mm == null) f.mm = pad(m);
+      if (f.yyyy == null) f.yyyy = String(y);
       const r = await fetch(BASE + cfg.url, {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': cfg.token },
@@ -97,6 +105,7 @@
     const pay = await get('/VM/external-user/payment-report-v2');
     const p = CM.parsePerformance(perf);
     p.payouts = CM.parsePayouts(pay);
+    if (!p.payouts.length) diag.payouts = { login: CM.isLoginPage(pay), hasTable: /payment-report-v2-table|<table/i.test(pay), sample: pay.replace(/\s+/g, ' ').slice(0, 500) };
     try { Object.assign(p, await pullCalendar()); p.calendarOk = p.days.length > 0; }
     catch (e) { p.days = []; p.stays = []; p.calendarOk = false; diag.calendarError = e.message; }
     p.fetchedAt = Date.now();
