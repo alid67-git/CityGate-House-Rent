@@ -18,6 +18,7 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 Tek kaynak `package.json` içindeki `version` alanıdır. Biçim `X.Y.Z` olur.
 
 - Kullanıcıya görünen değişikliklerde sürüm yükseltilir.
+- Uygulama içi güncelleme APK’yı indirir ve Android kurulum ekranını açar. Bunun için pakette `REQUEST_INSTALL_PACKAGES` izni vardır. İlk seferde telefon Citygate P111 için bilinmeyen kaynaklardan yüklemeye izin ister.
 - Android ve iOS aynı `vX.Y.Z` GitHub Release’ine çıkar.
 - Release içinde `CitygateP111.apk`, `CitygateP111-X.Y.Z.apk`, iOS paketleri ve `version.json` durur.
 - Uygulama kurulu sürümü `version.json` ile karşılaştırır. Kurulu sürüm daha eskiyse “Yeni sürümü yükle” der.
