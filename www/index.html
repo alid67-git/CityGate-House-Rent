@@ -95,12 +95,16 @@ h2{font-size:21px;margin-bottom:12px}
 .calnav button{min-width:44px;background:var(--sea2);color:var(--ink)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .wd{text-align:center;font-size:12px;color:var(--mute);padding:2px 0 4px}
-.cal button{min-height:46px;border-radius:10px;padding:0;background:var(--sea2);color:var(--ink);font-weight:650;display:grid;place-items:center;line-height:1}
-.cal button small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px}
+.cal button{min-height:52px;border-radius:10px;padding:4px 2px;background:var(--sea2);color:var(--ink);font-weight:650;display:grid;align-content:center;justify-items:center;gap:1px;line-height:1}
+.cal button .dn{font-size:14px}
+.cal button small{display:block;font-size:9px;font-weight:700;opacity:.9}
+.cal button .px{display:block;font-size:9px;font-style:normal;font-weight:800;color:#ffe566;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal button.mute{opacity:.35;background:transparent}
 .cal button.booked{background:var(--coral);color:#fff}
 .cal button.owner{background:#e0b000;color:#1c1600}
+.cal button.owner .px{color:#1c1600}
 .cal button.turn{background:linear-gradient(135deg,var(--coral) 52%,var(--sea2) 52%)}
+.cal button:not(.booked):not(.owner):not(.turn) .px{color:#ff8a1a}
 .cal button.today{outline:2px solid var(--sea)}
 .cal button.sel{box-shadow:0 0 0 2px var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:12px;font-size:12px;color:var(--mute)}

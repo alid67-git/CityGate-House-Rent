@@ -432,9 +432,10 @@
       const info = map[iso];
       if (info) known++;
       if (info && info.status) booked++;
-      const cls = [info ? dayClass(info.status) : 'mute', iso === tIso ? 'today' : '', iso === selDay ? 'sel' : ''].filter(Boolean).join(' ');
+      const cls = [info ? dayClass(info.status) : 'mute', info && info.price ? 'priced' : '', iso === tIso ? 'today' : '', iso === selDay ? 'sel' : ''].filter(Boolean).join(' ');
       const mark = info ? dayMark(info.status) : '';
-      html += `<button type="button" class="${cls}" data-day="${iso}">${d}${mark ? `<small>${mark}</small>` : ''}</button>`;
+      const price = info && info.price ? `<em class="px">฿${fmt(info.price)}</em>` : '';
+      html += `<button type="button" class="${cls}" data-day="${iso}"><span class="dn">${d}</span>${mark ? `<small>${mark}</small>` : ''}${price}</button>`;
     }
     $('cal').innerHTML = html;
     const picked = selDay && map[selDay];
