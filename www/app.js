@@ -8,7 +8,10 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const RELEASES = 'https://api.github.com/repos/alid67-git/CityGate-House-Rent/releases/latest';
-  const APK_URL = 'https://github.com/alid67-git/CityGate-House-Rent/releases/latest/download/CitygateP111.apk';
+  const RELEASE_LIST = 'https://api.github.com/repos/alid67-git/CityGate-House-Rent/releases?per_page=15';
+  const ROLLING = 'https://api.github.com/repos/alid67-git/CityGate-House-Rent/releases/tags/android-latest';
+  const APK_URL = 'https://github.com/alid67-git/CityGate-House-Rent/releases/download/android-latest/CitygateP111.apk';
+  const GH_HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'CitygateP111' };
   let localVersion = '0.0.0', pendingUpdate = null;
 
   // ---- storage (Capacitor Preferences on device, localStorage in a browser) ----
@@ -566,48 +569,105 @@
     if ($('loginVer')) $('loginVer').textContent = 'Sürüm ' + localVersion;
   }
 
+  async function githubJson(url) {
+    const r = await fetch(url, { headers: GH_HEADERS });
+    if (!r.ok) return null;
+    return r.json();
+  }
+
+  async function remoteVersion() {
+    const found = [];
+    const rolling = await githubJson(ROLLING);
+    if (rolling) {
+      const asset = (rolling.assets || []).find(a => a.name === 'version.json');
+      if (asset && asset.browser_download_url) {
+        try {
+          const vr = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'CitygateP111' } });
+          if (vr.ok) {
+            const j = await vr.json();
+            if (j && j.version) found.push(j.version);
+          }
+        } catch (e) {}
+      }
+      const named = /(\d+\.\d+\.\d+)/.exec(rolling.name || '') || /(\d+\.\d+\.\d+)/.exec(rolling.body || '');
+      if (named) found.push(named[1]);
+    }
+    const list = await githubJson(RELEASE_LIST);
+    if (Array.isArray(list)) list.forEach(rel => {
+      if (!rel || rel.draft || rel.prerelease) return;
+      if (/^v\d+\.\d+\.\d+$/.test(rel.tag_name || '')) found.push(rel.tag_name.slice(1));
+    });
+    if (!found.length) {
+      const latest = await githubJson(RELEASES);
+      if (latest && /^v\d+\.\d+\.\d+$/.test(latest.tag_name || '')) found.push(latest.tag_name.slice(1));
+    }
+    return UPDATE.newest(found);
+  }
+
   async function checkUpdate() {
     await readLocalVersion();
     try {
-      const r = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' } });
-      if (!r.ok) return;
-      const rel = await r.json();
-      const asset = (rel.assets || []).find(a => a.name === 'version.json');
-      let remote = null;
-      if (asset) {
-        const vr = await fetch(asset.browser_download_url);
-        if (vr.ok) remote = await vr.json();
-      }
-      if (!remote && /^v\d+\.\d+\.\d+$/.test(rel.tag_name || '')) remote = { version: rel.tag_name.slice(1) };
-      if (!remote || !UPDATE.isNewer(remote.version, localVersion)) return;
-      const apk = (rel.assets || []).find(a => a.name === 'CitygateP111.apk');
-      pendingUpdate = { version: remote.version, apk: (apk && apk.browser_download_url) || APK_URL };
-      $('updVer').textContent = remote.version;
-      $('updText').textContent = 'Telefondaki sürüm ' + localVersion + '. İndirme Chrome’da açılır.';
-      if ($('updLink')) { $('updLink').href = pendingUpdate.apk; $('updLink').textContent = pendingUpdate.apk; }
+      const remote = await remoteVersion();
+      if (!remote || !UPDATE.isNewer(remote, localVersion)) return;
+      pendingUpdate = { version: remote, apk: APK_URL };
+      $('updText').textContent = 'Sizin: v' + localVersion + ' · Güncel: v' + remote;
       $('updBar').classList.remove('hide');
+      if (isNative && window.Capacitor.getPlatform() === 'android') installUpdate();
     } catch (e) {}
   }
 
+  let updateBusy = false;
   async function installUpdate() {
     const platform = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web';
-    const apkUrl = (pendingUpdate && pendingUpdate.apk) || APK_URL;
     if (platform === 'ios') {
       window.open('https://github.com/alid67-git/CityGate-House-Rent/releases/latest', '_blank');
       return;
     }
+    if (updateBusy) return;
     const P = window.Capacitor && window.Capacitor.Plugins;
+    const installer = P && P.ApkInstaller;
     $('updGo').disabled = true;
-    $('updGo').textContent = 'Chrome açılıyor…';
     try {
-      $('updText').textContent = 'İndirme Chrome’da açılır. Dosya inince kur.';
-      if (P && P.Browser && P.Browser.open) await P.Browser.open({ url: apkUrl });
-      else window.open(apkUrl, '_system');
+      if (!installer || !P.Filesystem || !P.Filesystem.downloadFile) {
+        $('updText').textContent = 'Bu sürüm uygulama içinden kuramıyor. Bağlantıyı Chrome’da aç: ' + APK_URL;
+        if (P && P.Browser && P.Browser.open) await P.Browser.open({ url: APK_URL });
+        return;
+      }
+      const can = await installer.canInstallPackages();
+      if (can && can.value === false) {
+        await installer.openInstallSettings();
+        $('updText').textContent = 'Bilinmeyen uygulamalar iznini açıp tekrar Güncelle’ye basın.';
+        return;
+      }
+      updateBusy = true;
+      $('updGo').textContent = 'İndiriliyor…';
+      $('updText').textContent = 'Güncelleme indiriliyor…';
+      let handle = null;
+      if (P.Filesystem.addListener) {
+        handle = await P.Filesystem.addListener('progress', st => {
+          if (!st || !st.contentLength) return;
+          const pct = Math.max(0, Math.min(100, Math.floor(st.bytes * 100 / st.contentLength)));
+          $('updText').textContent = 'Güncelleme indiriliyor… %' + pct;
+        });
+      }
+      const dl = await P.Filesystem.downloadFile({ url: APK_URL, path: 'CitygateP111.apk', directory: 'DATA', progress: true });
+      if (handle && handle.remove) await handle.remove();
+      const info = await P.Filesystem.stat({ path: 'CitygateP111.apk', directory: 'DATA' });
+      if (!info || info.size < 1024) throw new Error('İndirilen dosya boş.');
+      const file = await P.Filesystem.readFile({ path: 'CitygateP111.apk', directory: 'DATA' });
+      const head = String(file && file.data || '').slice(0, 8);
+      if (head.indexOf('UEsDB') !== 0) throw new Error('İndirilen dosya geçerli bir APK değil.');
+      const path = dl.path || (await P.Filesystem.getUri({ path: 'CitygateP111.apk', directory: 'DATA' })).uri;
+      $('updText').textContent = 'Kurulum ekranı açılıyor.';
+      await installer.installApk({ path });
+      const AppExit = P.App;
+      setTimeout(() => { try { if (AppExit && AppExit.exitApp) AppExit.exitApp(); } catch (e) {} }, 700);
     } catch (e) {
-      $('updText').textContent = 'Chrome açılmadı. Bu bağlantıyı kopyala: ' + apkUrl;
+      $('updText').textContent = (e && e.message) ? e.message : 'Güncelleme inmedi. Tekrar Güncelle’ye basın.';
     } finally {
+      updateBusy = false;
       $('updGo').disabled = false;
-      $('updGo').textContent = 'Chrome’da indir';
+      $('updGo').textContent = 'Güncelle';
     }
   }
 

@@ -12,6 +12,15 @@
     }
     return false;
   }
-  const api = { isNewer };
+  function newest(versions) {
+    let best = '';
+    (versions || []).forEach(v => {
+      const clean = String(v || '').replace(/^v/i, '');
+      if (!/^\d+\.\d+\.\d+$/.test(clean)) return;
+      if (!best || isNewer(clean, best)) best = clean;
+    });
+    return best;
+  }
+  const api = { isNewer, newest };
   if (typeof module !== 'undefined') module.exports = api; else root.UPDATE = api;
 })(this);
