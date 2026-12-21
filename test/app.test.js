@@ -159,6 +159,14 @@ const liveBooking = JSON.stringify({
 });
 const liveDays = CM.parseBookingJson(liveBooking, 'Condo Citygate P111');
 assert(liveDays.length === 3 && liveDays[0].status === 'Check-in' && liveDays[1].status === 'Booked' && liveDays[1].price === 3200 && liveDays[2].status === '', 'live calendar dates use availability and price');
+const pricedEmpty = JSON.stringify({
+  response: 'success',
+  days_name: { '2026-12-20': 'Sun', '20-12-2026': 'Sun' },
+  result: [{ villa: 'Citygate P111', dates: { '20-12-2026': { availability: 'empty', price: '4100' }, '2026-12-21': { availability: 'empty', price: '' } } }]
+});
+const pricedDays = CM.parseBookingJson(pricedEmpty, 'P111');
+assert(pricedDays.some(d => d.date === '2026-12-20' && d.status === 'Booked' && d.price === 4100), 'a priced day stays booked even if availability says empty');
+assert(pricedDays.some(d => d.date === '2026-12-21' && d.status === ''), 'an empty day without a price stays empty');
 assert(CM.bookingAvailabilities(liveBooking).includes('booked'), 'availability values are listed');
 assert(CM.payoutTableUrl('$("#zero_config").DataTable({ ajax: { url: "/VM/external-user/getPaymentReportData", type: "POST" } })') === '/VM/external-user/getPaymentReportData', 'payout table ajax url');
 
