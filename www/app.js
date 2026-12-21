@@ -61,7 +61,7 @@
     const page = await get('/VM/external-user/bookings');
     const cfg = CM.calendarConfig(page);
     const pageRange = cfg.rangeKey ? cfg.fields[cfg.rangeKey] : '';
-    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, monthKey: cfg.monthKey, yearKey: cfg.yearKey, found: cfg.found, pageRange, snippet: cfg.snippet };
+    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, monthKey: cfg.monthKey, yearKey: cfg.yearKey, found: cfg.found, token: cfg.token ? cfg.token.length : 0, pageRange, snippet: cfg.snippet };
     const now0 = new Date();
     const pageStart = CM.rangeStartIso(pageRange) || `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}-01`;
     let days = CM.parseOwnerCalendar(page, pageStart);
@@ -76,20 +76,20 @@
       const f = { ...cfg.fields };
       const range = CM.monthRange(y, m);
       f[cfg.rangeKey || 'date_range'] = range;
-      if (cfg.monthKey) f[cfg.monthKey] = pad(m);
+      if (cfg.monthKey) f[cfg.monthKey] = String(m);
       if (cfg.yearKey) f[cfg.yearKey] = String(y);
-      if (f.month == null) f.month = pad(m);
-      if (f.year == null) f.year = String(y);
-      if (f.mm == null) f.mm = pad(m);
-      if (f.yyyy == null) f.yyyy = String(y);
+      f.month = String(m);
+      f.year = String(y);
+      if (cfg.token) f._csrfToken = cfg.token;
       const r = await fetch(BASE + cfg.url, {
         method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': cfg.token },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': cfg.token || '' },
         body: new URLSearchParams(f).toString()
       });
       const text = await r.text();
       const start = `${y}-${pad(m)}-01`;
-      let parsed = CM.parseOwnerCalendar(text, start);
+      let parsed = CM.parseBookingJson(text, (data && data.property) || '');
+      if (!parsed.length) parsed = CM.parseOwnerCalendar(text, start);
       if (!parsed.length) parsed = CM.parseCalendar(text, y, m, null, start);
       if (!parsed.length) diag.calendar['raw_' + y + '_' + m] = text.slice(0, 1500);
       else days = mergeDays(days, parsed);
@@ -108,7 +108,10 @@
     const pay = await get('/VM/external-user/payment-report-v2');
     const p = CM.parsePerformance(perf);
     p.payouts = CM.parsePayouts(pay);
-    if (!p.payouts.length) diag.payouts = { login: CM.isLoginPage(pay), hasTable: /payment-report-v2-table|<table/i.test(pay), sample: pay.replace(/\s+/g, ' ').slice(0, 500) };
+    if (!p.payouts.length) {
+      const at = pay.search(/<table/i);
+      diag.payouts = { login: CM.isLoginPage(pay), hasTable: at >= 0, sample: pay.replace(/\s+/g, ' ').slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1200) };
+    }
     try { Object.assign(p, await pullCalendar()); p.calendarOk = p.days.length > 0; }
     catch (e) { p.days = []; p.stays = []; p.calendarOk = false; diag.calendarError = e.message; }
     p.fetchedAt = Date.now();

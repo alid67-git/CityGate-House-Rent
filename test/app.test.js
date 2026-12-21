@@ -90,6 +90,17 @@ assert(cfg.rangeKey === 'date_range', 'date range field');
 assert(cfg.monthKey === 'mm' && cfg.yearKey === 'yyyy', 'month and year fields');
 assert(!/[();]/.test(cfg.url), 'calendar url is not a script fragment');
 
+const tokenPage = calPage.replace('<script>', '<script>\nvar csrfToken = "abc123token";\n');
+assert(CM.calendarConfig(tokenPage, P).token === 'abc123token', 'csrf token read from page script');
+
+const bookingJson = JSON.stringify({
+  response: 'success',
+  days_name: { '2026-12-10': 'Thu', '2026-12-11': 'Fri', '2026-12-12': 'Sat', '2026-12-13': 'Sun' },
+  result: [{ villa: 'Condo Citygate P111', '2026-12-10': 'half-checked-bottom', '2026-12-11': 'red', '2026-12-12': 'red', '2026-12-13': 'half-checked-upper' }]
+});
+const jsonDays = CM.parseBookingJson(bookingJson, 'P111');
+assert(jsonDays.length === 4 && jsonDays[0].status === 'Check-in' && jsonDays[1].status === 'Booked' && jsonDays[3].status === 'Check-out', 'json calendar days');
+
 assert(UPDATE.isNewer('1.4.0', '1.3.0'), '1.4.0 is newer than 1.3.0');
 assert(!UPDATE.isNewer('1.4.0', '1.4.0'), 'same version is not newer');
 assert(!UPDATE.isNewer('1.2.9', '1.3.0'), 'older remote is not newer');

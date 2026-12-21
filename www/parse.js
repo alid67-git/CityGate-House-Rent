@@ -131,11 +131,14 @@
   // ---- booking calendar ----
   const RANGE = /\d{2}-\d{2}-\d{4}\/\d{2}-\d{2}-\d{4}/;
 
-  function csrfToken(d) {
+  function csrfToken(d, html) {
     const m = d.querySelector('meta[name=csrfToken], meta[name=csrf-token], meta[name="_csrfToken"]');
-    if (m) return m.getAttribute('content') || '';
+    if (m && m.getAttribute('content')) return m.getAttribute('content');
     const i = d.querySelector('input[name=_csrfToken]');
-    return i ? i.value || '' : '';
+    if (i && (i.getAttribute('value') || i.value)) return i.getAttribute('value') || i.value;
+    const src = String(html || '') + '\n' + [...d.querySelectorAll('script')].map(s => s.textContent).join('\n');
+    const js = /(?:var|let|const)\s+csrfToken\s*=\s*["']([^"']+)["']/.exec(src) || /csrfToken\s*=\s*["']([^"']+)["']/.exec(src);
+    return js ? js[1] : '';
   }
   function fieldValue(el) {
     if (!el) return '';
@@ -175,7 +178,7 @@
   // Reads the calendar page and works out how its AJAX call to getVillaBookingDetail is made.
   function calendarConfig(html, P) {
     const d = doc(html, P);
-    const token = csrfToken(d);
+    const token = csrfToken(d, html);
     const script = [...d.querySelectorAll('script')].map(s => s.textContent).find(t => /getVillaBookingDetail/.test(t)) || '';
     const fn = functionBody(script, 'getVillaBookingDetail');
     const at = script.search(/function\s+getVillaBookingDetail/);
@@ -284,6 +287,52 @@
     return best;
   }
 
+  function dayKeyIso(key) {
+    const s = String(key || '');
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(s);
+    if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    const d = new Date(s);
+    if (!isNaN(d.getTime()) && /\d/.test(s)) return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    return '';
+  }
+
+  function cellFromJson(cell) {
+    if (cell == null || cell === '') return { className: '', price: 0, status: '' };
+    if (typeof cell === 'string' || typeof cell === 'number') {
+      const cls = String(cell);
+      return { className: cls, price: 0, status: '' };
+    }
+    const cls = cell.class || cell.className || cell.cls || cell.status_class || '';
+    const status = cell.status || cell.booking_status || cell.title || '';
+    return { className: String(cls), price: num(cell.price || cell.rate || cell.amount || 0), status: String(status || '') };
+  }
+
+  // The bookings endpoint returns JSON; the portal page builds #owner-calendar in the browser.
+  function parseBookingJson(text, property) {
+    let res;
+    try { res = JSON.parse(text); } catch (e) { return []; }
+    if (!res || typeof res !== 'object') return [];
+    if (res.response && res.response !== 'success') return [];
+    const daysName = res.days_name || res.days || null;
+    const result = res.result || res.data || null;
+    if (!daysName || !result) return [];
+    const dates = Object.keys(daysName);
+    const rows = Array.isArray(result) ? result : Object.values(result);
+    const wanted = String(property || '').toLowerCase();
+    const row = rows.find(r => wanted && String(r.villa || r.property || '').toLowerCase().includes(wanted)) || rows[0];
+    if (!row) return [];
+    return dates.map((key, i) => {
+      const date = dayKeyIso(key) || '';
+      const raw = row[key] != null ? row[key] : (row.days && row.days[key] != null ? row.days[key] : (row[i + 1] != null ? row[i + 1] : row[String(i + 1)]));
+      const cell = cellFromJson(raw);
+      const fake = { className: cell.className, querySelectorAll: () => [], getAttribute: () => null };
+      const status = classStatus(fake) || cell.status;
+      return { date, status, price: cell.price, tip: cell.className || cell.status, kind: /owner/i.test(status) ? 'owner' : (status ? 'guest' : '') };
+    }).filter(x => x.date);
+  }
+
   // Owner portal calendar: #owner-calendar, one column per day, colour classes for booked / half days.
   function parseOwnerCalendar(text, rangeStart, P) {
     const d = doc(htmlFromResponse(text), P);
@@ -374,6 +423,6 @@
     return stays;
   }
 
-  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, calendarConfig, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, staysFrom };
+  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, calendarConfig, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
   if (typeof module !== 'undefined') module.exports = api; else root.CM = api;
 })(this);
