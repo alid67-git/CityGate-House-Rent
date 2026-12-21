@@ -497,7 +497,10 @@
     }
     const availability = cell.availability || cell.status || cell.booking_status || cell.title || '';
     const cls = cell.class || cell.className || cell.cls || cell.status_class || availability || '';
-    return { className: String(cls), price: num(cell.price || cell.rate || cell.amount || 0), status: availabilityStatus(availability || cls) };
+    const price = num(cell.price || cell.rate || cell.amount || 0);
+    let status = availabilityStatus(availability || cls);
+    if (!status && price > 0) status = 'Booked';
+    return { className: String(cls), price, status, availability: String(availability || '') };
   }
 
   // The bookings endpoint returns JSON; the portal page builds #owner-calendar in the browser.
@@ -514,15 +517,24 @@
     const row = rows.find(r => wanted && String(r.villa || r.property || '').toLowerCase().includes(wanted)) || rows[0];
     if (!row) return [];
     const rowDates = row.dates && typeof row.dates === 'object' ? row.dates : null;
-    const dates = daysName ? Object.keys(daysName) : (rowDates ? Object.keys(rowDates) : []);
-    if (!dates.length) return [];
-    return dates.map((key, i) => {
-      const date = dayKeyIso(key) || '';
-      const raw = rowDates && rowDates[key] != null ? rowDates[key] : (row[key] != null ? row[key] : (row.days && row.days[key] != null ? row.days[key] : (row[i + 1] != null ? row[i + 1] : row[String(i + 1)])));
+    const byIso = {};
+    if (rowDates) Object.keys(rowDates).forEach(key => {
+      const iso = dayKeyIso(key);
+      if (iso) byIso[iso] = rowDates[key];
+    });
+    const keys = [];
+    const seen = {};
+    (daysName ? Object.keys(daysName) : []).concat(rowDates ? Object.keys(rowDates) : []).forEach(key => {
+      const iso = dayKeyIso(key);
+      if (iso && !seen[iso]) { seen[iso] = true; keys.push(iso); }
+    });
+    if (!keys.length) return [];
+    return keys.map((date, i) => {
+      const raw = byIso[date] != null ? byIso[date] : (row[date] != null ? row[date] : (row.days && row.days[date] != null ? row.days[date] : (row[i + 1] != null ? row[i + 1] : row[String(i + 1)])));
       const cell = cellFromJson(raw);
       const fake = { className: cell.className, querySelectorAll: () => [], getAttribute: () => null };
       const status = cell.status || classStatus(fake);
-      return { date, status, price: cell.price, tip: cell.className || cell.status, kind: /owner/i.test(status) ? 'owner' : (status ? 'guest' : '') };
+      return { date, status, price: cell.price, availability: cell.availability || '', tip: cell.className || cell.status, kind: /owner/i.test(status) ? 'owner' : (status ? 'guest' : '') };
     }).filter(x => x.date);
   }
 

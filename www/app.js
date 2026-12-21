@@ -164,6 +164,8 @@
       else if (last) diag.calendar['raw_' + y + '_' + m] = { status: last.status, via: last.attempt, error: CM.portalError(last.text), sample: last.text.replace(/\s+/g, ' ').slice(0, 400) };
     }
     days.sort((a, b) => a.date < b.date ? -1 : 1);
+    const prefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-`;
+    diag.calendar.month = days.filter(day => day.date.startsWith(prefix)).map(day => [day.date.slice(8), day.status || '', day.price || 0, day.availability || '']);
     return { days, stays: CM.staysFrom(days) };
   }
 
