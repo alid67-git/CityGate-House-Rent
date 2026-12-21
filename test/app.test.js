@@ -62,5 +62,32 @@ assert(pays[0].document === 'Rental Details Dec', 'document column');
 close(pays[0].amount, 12450.50, 'payout amount');
 assert(pays[0].links[0] === '/VM/external-user/report.pdf', 'pdf link');
 
+const calPage = `<!DOCTYPE html><html><body>
+<form id="calendar-date-filter-form">
+<input type="hidden" name="business_unit" value="1">
+<input class="daterange" name="date_range" value="">
+<select name="villa"><option value="9" selected>P111</option></select>
+<input type="hidden" name="villa_id" value="9">
+</form>
+<script>
+function getVillaBookingDetail(mm, yyyy, villa_id, date_range) {
+  $.ajax({
+    url: '/VM/external-user/getVillaBookingDetail',
+    type: 'POST',
+    data: { mm: mm, yyyy: yyyy, villa_id: villa_id, date_range: date_range }
+  });
+}
+$(document).ready(function() {
+  getVillaBookingDetail(mm, yyyy, villa_id, date_range);
+});
+</script>
+</body></html>`;
+const cfg = CM.calendarConfig(calPage, P);
+assert(cfg.url === '/VM/external-user/getVillaBookingDetail', 'calendar url comes from the function, got ' + cfg.url);
+assert(cfg.fields.villa_id === '9', 'villa id read from the page');
+assert(cfg.rangeKey === 'date_range', 'date range field');
+assert(cfg.monthKey === 'mm' && cfg.yearKey === 'yyyy', 'month and year fields');
+assert(!/[();]/.test(cfg.url), 'calendar url is not a script fragment');
+
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
 console.log('all passed');

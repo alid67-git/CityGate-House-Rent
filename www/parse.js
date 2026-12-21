@@ -151,20 +151,39 @@
     return out;
   }
 
+  function safeCalendarUrl(raw) {
+    let url = String(raw || '').trim();
+    if (!url || /[\s(){};]/.test(url)) return '';
+    if (/^https?:/i.test(url)) url = url.replace(/^https?:\/\/[^/]+/i, '');
+    if (!url.startsWith('/')) url = '/VM/' + url.replace(/^(\.\/)+/, '');
+    return /^\/[A-Za-z0-9_./?-]+$/.test(url) ? url : '';
+  }
+
+  function functionBody(script, name) {
+    const m = new RegExp('function\\s+' + name + '\\s*\\(').exec(script);
+    if (!m) return '';
+    const start = script.indexOf('{', m.index);
+    if (start < 0) return '';
+    let depth = 0;
+    for (let i = start; i < script.length; i++) {
+      if (script[i] === '{') depth++;
+      else if (script[i] === '}') { depth--; if (!depth) return script.slice(start, i + 1); }
+    }
+    return script.slice(start, start + 4000);
+  }
+
   // Reads the calendar page and works out how its AJAX call to getVillaBookingDetail is made.
   function calendarConfig(html, P) {
     const d = doc(html, P);
     const token = csrfToken(d);
     const script = [...d.querySelectorAll('script')].map(s => s.textContent).find(t => /getVillaBookingDetail/.test(t)) || '';
-    const at = script.search(/getVillaBookingDetail/);
-    const snip = at >= 0 ? script.slice(Math.max(0, at - 2500), at + 2500) : '';
-    const um = /["'`]([^"'`]*getVillaBookingDetail[^"'`]*)["'`]/.exec(snip);
-    let url = um ? um[1] : '/VM/external-user/getVillaBookingDetail';
-    if (/^https?:/i.test(url)) url = url.replace(/^https?:\/\/[^/]+/i, '');
-    if (!url.startsWith('/')) url = '/VM/' + url.replace(/^(\.\/)+/, '');
+    const fn = functionBody(script, 'getVillaBookingDetail');
+    const at = script.search(/function\s+getVillaBookingDetail/);
+    const snip = fn || (at >= 0 ? script.slice(at, at + 2500) : script.slice(0, 1500));
+    const um = /(?:url\s*:\s*|\$\.(?:post|get|ajax)\s*\(\s*)["']([^"']+)["']/.exec(fn || '');
+    const url = safeCalendarUrl(um && um[1]) || '/VM/external-user/getVillaBookingDetail';
     const fields = {};
-    const after = at >= 0 ? script.slice(at, at + 2500) : '';
-    const dm = /data\s*:\s*(\{[\s\S]*?\}|[^,\n]+)/.exec(after) || /data\s*:\s*(\{[\s\S]*?\}|[^,\n]+)/.exec(snip);
+    const dm = /data\s*:\s*(\{[\s\S]*?\})/.exec(fn || '');
     if (dm) {
       const body = dm[1];
       const ser = /\$\(\s*["'`]([^"'`]+)["'`]\s*\)\s*\.serialize/.exec(body);
@@ -181,12 +200,15 @@
         }
       }
     }
-    if (!Object.keys(fields).length || !Object.keys(fields).some(k => RANGE.test(fields[k] || ''))) {
-      // Fallback: everything in the page's filter inputs, including the visible date range.
-      d.querySelectorAll('input[name], select[name]').forEach(e => { if (!/password|username/i.test(e.name)) fields[e.name] = fieldValue(e); });
-    }
-    const rangeKey = Object.keys(fields).find(k => RANGE.test(fields[k] || ''));
-    return { url, fields, rangeKey: rangeKey || null, token, found: at >= 0, snippet: snip.slice(0, 3000) };
+    d.querySelectorAll('input[name], select[name]').forEach(e => {
+      if (/password|username/i.test(e.name)) return;
+      if (fields[e.name] == null || fields[e.name] === '') fields[e.name] = fieldValue(e);
+    });
+    if (token && fields._csrfToken == null) fields._csrfToken = token;
+    const rangeKey = Object.keys(fields).find(k => RANGE.test(fields[k] || '')) || (Object.prototype.hasOwnProperty.call(fields, 'date_range') ? 'date_range' : null);
+    const monthKey = Object.keys(fields).find(k => /^(mm|month)$/i.test(k)) || null;
+    const yearKey = Object.keys(fields).find(k => /^(yyyy|year)$/i.test(k)) || null;
+    return { url, fields, rangeKey, monthKey, yearKey, token, found: !!fn, snippet: snip.slice(0, 3000) };
   }
 
   function rangeStartIso(range) {
@@ -265,8 +287,10 @@
   // Owner portal calendar: #owner-calendar, one column per day, colour classes for booked / half days.
   function parseOwnerCalendar(text, rangeStart, P) {
     const d = doc(htmlFromResponse(text), P);
-    const table = d.querySelector('#owner-calendar') || [...d.querySelectorAll('table')].find(t => t.querySelector('td.red, td.yellow, td.half-checked-upper, td.half-checked-bottom, td.gray-color'));
-    if (!table) return [];
+    let table = d.querySelector('#owner-calendar');
+    if (table && table.tagName !== 'TABLE') table = table.querySelector('table');
+    if (!table) table = [...d.querySelectorAll('table')].find(t => t.querySelector('td.red, td.yellow, td.half-checked-upper, td.half-checked-bottom, td.gray-color'));
+    if (!table || !table.rows) return [];
     const heads = headerDays(table);
     const bodyRows = [...(table.tBodies[0] ? table.tBodies[0].rows : table.rows)].filter(r => r.querySelector('td'));
     const row = bodyRows.find(r => [...r.cells].some(c => /red|yellow|half-checked|checked-/.test(c.className))) || bodyRows[0];
