@@ -40,6 +40,18 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+          python3 - << 'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          text = p.read_text()
+          perm = '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if perm not in text:
+              needle = '<uses-permission android:name="android.permission.INTERNET" />'
+              if needle not in text:
+                  raise SystemExit('INTERNET permission missing from AndroidManifest.xml')
+              text = text.replace(needle, needle + '\n    ' + perm, 1)
+              p.write_text(text)
+          PY
 
       - name: Stamp Android version
         run: |

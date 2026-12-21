@@ -529,7 +529,8 @@
       }
       if (!remote && /^v\d+\.\d+\.\d+$/.test(rel.tag_name || '')) remote = { version: rel.tag_name.slice(1) };
       if (!remote || !UPDATE.isNewer(remote.version, localVersion)) return;
-      pendingUpdate = remote;
+      const apk = (rel.assets || []).find(a => a.name === 'CitygateP111.apk');
+      pendingUpdate = { version: remote.version, apk: (apk && apk.browser_download_url) || APK_URL };
       $('updVer').textContent = remote.version;
       $('updText').textContent = 'Telefondaki sürüm ' + localVersion + '. Yeni sürümü yükle.';
       $('updBar').classList.remove('hide');
@@ -538,6 +539,7 @@
 
   async function installUpdate() {
     const platform = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web';
+    const apkUrl = (pendingUpdate && pendingUpdate.apk) || APK_URL;
     if (platform === 'ios') {
       window.open('https://github.com/alid67-git/CityGate-House-Rent/releases/latest', '_blank');
       return;
@@ -546,16 +548,19 @@
     $('updGo').disabled = true;
     $('updGo').textContent = 'İndiriliyor…';
     try {
-      if (P && P.CapacitorHttp && P.Filesystem && P.FileOpener) {
-        const r = await P.CapacitorHttp.request({ url: APK_URL, method: 'GET', responseType: 'blob' });
-        const w = await P.Filesystem.writeFile({ path: 'CitygateP111.apk', data: r.data, directory: 'CACHE' });
-        await P.FileOpener.open({ filePath: w.uri, contentType: 'application/vnd.android.package-archive' });
+      if (P && P.Filesystem && P.Filesystem.downloadFile && P.FileOpener) {
+        const dl = await P.Filesystem.downloadFile({ url: apkUrl, path: 'CitygateP111.apk', directory: 'CACHE' });
+        const info = await P.Filesystem.stat({ path: 'CitygateP111.apk', directory: 'CACHE' });
+        if (!info || info.size < 1000000) throw new Error('APK eksik indi');
+        const uri = (await P.Filesystem.getUri({ path: 'CitygateP111.apk', directory: 'CACHE' })).uri || dl.path;
+        $('updText').textContent = 'Kurulum ekranı açılıyor. İzin sorulursa Citygate P111 için yüklemeye izin ver.';
+        await P.FileOpener.open({ filePath: uri, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
       } else {
-        window.open(APK_URL, '_blank');
+        window.open(apkUrl, '_blank');
       }
     } catch (e) {
-      $('updText').textContent = 'İndirme açılamadı. Releases sayfasından CitygateP111.apk dosyasını kur.';
-      window.open(APK_URL, '_blank');
+      $('updText').textContent = 'Kurulum açılmadı. Tarayıcıdan indir: ' + apkUrl;
+      window.open(apkUrl, '_blank');
     } finally {
       $('updGo').disabled = false;
       $('updGo').textContent = 'Yeni sürümü yükle';
