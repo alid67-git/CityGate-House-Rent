@@ -57,11 +57,50 @@
     return Object.keys(map).sort().map(k => map[k]);
   }
 
-  async function pullCalendar() {
+  async function calendarPost(cfg, fields) {
+    const body = { ...fields };
+    if (cfg.token) body._csrfToken = cfg.token;
+    const r = await fetch(BASE + cfg.url, {
+      method: 'POST', credentials: 'include',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'Accept': 'application/json, text/javascript, */*; q=0.01',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-Token': cfg.token || ''
+      },
+      body: new URLSearchParams(body).toString()
+    });
+    return { status: r.status, text: await r.text() };
+  }
+
+  function calendarFields(cfg, villa, attempt) {
+    const f = {};
+    f.villa_id = villa || cfg.fields.villa_id || '';
+    f[cfg.monthKey || 'month'] = attempt.month;
+    f[cfg.yearKey || 'year'] = attempt.year;
+    f[cfg.rangeKey || 'date_range'] = attempt.date_range;
+    return f;
+  }
+
+  function readCalendarDays(text, y, m) {
+    const start = `${y}-${pad(m)}-01`;
+    let parsed = CM.parseBookingJson(text, (data && data.property) || '');
+    if (!parsed.length) parsed = CM.parseOwnerCalendar(text, start);
+    if (!parsed.length) parsed = CM.parseCalendar(text, y, m, null, start);
+    return parsed;
+  }
+
+  async function pullCalendar(perfHtml) {
     const page = await get('/VM/external-user/bookings');
     const cfg = CM.calendarConfig(page);
+    let villa = cfg.villaId || cfg.fields.villa_id || CM.villaIdFrom(page) || CM.villaIdFrom(perfHtml || '');
+    if (!villa) villa = CM.villaIdFrom(await get('/VM/external-user/property/list'));
     const pageRange = cfg.rangeKey ? cfg.fields[cfg.rangeKey] : '';
-    diag.calendar = { url: cfg.url, keys: Object.keys(cfg.fields), rangeKey: cfg.rangeKey, monthKey: cfg.monthKey, yearKey: cfg.yearKey, found: cfg.found, token: cfg.token ? cfg.token.length : 0, pageRange, snippet: cfg.snippet };
+    diag.calendar = {
+      url: cfg.url, keys: ['villa_id', cfg.monthKey || 'month', cfg.yearKey || 'year', cfg.rangeKey || 'date_range'],
+      rangeKey: cfg.rangeKey, monthKey: cfg.monthKey, yearKey: cfg.yearKey, found: cfg.found,
+      token: cfg.token ? cfg.token.length : 0, villa: villa || '', pageRange, hint: cfg.hint || '', snippet: cfg.snippet
+    };
     const now0 = new Date();
     const pageStart = CM.rangeStartIso(pageRange) || `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}-01`;
     let days = CM.parseOwnerCalendar(page, pageStart);
@@ -72,27 +111,25 @@
       const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
       months.push([d.getFullYear(), d.getMonth() + 1]);
     }
+    let locked = null;
     for (const [y, m] of months) {
-      const f = { ...cfg.fields };
-      const range = CM.monthRange(y, m);
-      f[cfg.rangeKey || 'date_range'] = range;
-      if (cfg.monthKey) f[cfg.monthKey] = String(m);
-      if (cfg.yearKey) f[cfg.yearKey] = String(y);
-      f.month = String(m);
-      f.year = String(y);
-      if (cfg.token) f._csrfToken = cfg.token;
-      const r = await fetch(BASE + cfg.url, {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': cfg.token || '' },
-        body: new URLSearchParams(f).toString()
-      });
-      const text = await r.text();
-      const start = `${y}-${pad(m)}-01`;
-      let parsed = CM.parseBookingJson(text, (data && data.property) || '');
-      if (!parsed.length) parsed = CM.parseOwnerCalendar(text, start);
-      if (!parsed.length) parsed = CM.parseCalendar(text, y, m, null, start);
-      if (!parsed.length) diag.calendar['raw_' + y + '_' + m] = text.slice(0, 1500);
-      else days = mergeDays(days, parsed);
+      const attempts = locked ? [locked(y, m)] : CM.calendarAttempts(y, m);
+      let parsed = [];
+      let last = null;
+      for (const attempt of attempts) {
+        const res = await calendarPost(cfg, calendarFields(cfg, villa, attempt));
+        last = { attempt: attempt.label, status: res.status, text: res.text };
+        const prefix = `${y}-${pad(m)}-`;
+        parsed = readCalendarDays(res.text, y, m).filter(day => String(day.date || '').startsWith(prefix));
+        if (parsed.length) {
+          if (!locked) locked = (yy, mm) => CM.calendarAttempts(yy, mm).find(a => a.label === attempt.label) || CM.calendarAttempts(yy, mm)[0];
+          diag.calendar.via = attempt.label;
+          break;
+        }
+        if (CM.bookingJsonOk(res.text) && !diag.calendar.jsonSample) diag.calendar.jsonSample = res.text.replace(/\s+/g, ' ').slice(0, 500);
+      }
+      if (parsed.length) days = mergeDays(days, parsed);
+      else if (last) diag.calendar['raw_' + y + '_' + m] = { status: last.status, via: last.attempt, error: CM.portalError(last.text), sample: last.text.replace(/\s+/g, ' ').slice(0, 400) };
     }
     days.sort((a, b) => a.date < b.date ? -1 : 1);
     return { days, stays: CM.staysFrom(days) };
@@ -107,12 +144,21 @@
     }
     const pay = await get('/VM/external-user/payment-report-v2');
     const p = CM.parsePerformance(perf);
-    p.payouts = CM.parsePayouts(pay);
+    p.payouts = CM.parsePayoutPayload(pay);
     if (!p.payouts.length) {
-      const at = pay.search(/<table/i);
-      diag.payouts = { login: CM.isLoginPage(pay), hasTable: at >= 0, sample: pay.replace(/\s+/g, ' ').slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1200) };
+      const info = CM.payoutDiag(pay);
+      for (const raw of info.urls || []) {
+        const path = raw.startsWith('http') ? raw.replace(/^https?:\/\/[^/]+/i, '') : (raw.startsWith('/') ? raw : '/VM/' + raw.replace(/^(\.\/)+/, ''));
+        if (!/^\/VM\/[A-Za-z0-9_./?-]+$/.test(path) || !/payment|payout|report/i.test(path)) continue;
+        try {
+          const extra = await get(path);
+          const rows = CM.parsePayoutPayload(extra);
+          if (rows.length) { p.payouts = rows; break; }
+        } catch (e) {}
+      }
+      if (!p.payouts.length) diag.payouts = info;
     }
-    try { Object.assign(p, await pullCalendar()); p.calendarOk = p.days.length > 0; }
+    try { Object.assign(p, await pullCalendar(perf)); p.calendarOk = p.days.length > 0; }
     catch (e) { p.days = []; p.stays = []; p.calendarOk = false; diag.calendarError = e.message; }
     p.fetchedAt = Date.now();
     return p;

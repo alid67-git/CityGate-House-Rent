@@ -89,43 +89,111 @@
     return [...new Set(links)];
   }
 
+  const PAY_DATE = /\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}|\d{4}-\d{2}-\d{2}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}/;
+
+  function payoutFromRow(r, ix) {
+    if (!r || r.cells.length < 2) return null;
+    const c = [...r.cells].map(txt);
+    const joined = c.join(' ');
+    if (/document name|property/i.test(joined) && /payment|amount/i.test(joined) && !PAY_DATE.test(joined) && !/\d[\d,]*\.\d{2}/.test(joined)) return null;
+    const links = rowLinks(r);
+    const payText = ix && ix.pay >= 0 ? c[ix.pay] : (c.find(x => /\d/.test(x) && /[\d,]+\.\d{2}/.test(x)) || '');
+    const dates = c.filter(x => PAY_DATE.test(x));
+    if (!payText && !links.length && !(ix && ix.doc >= 0 && c[ix.doc]) && !(dates.length && /\d/.test(joined))) return null;
+    if (!payText && !links.length && !dates.length) return null;
+    return {
+      property: ix && ix.prop >= 0 ? c[ix.prop] || '' : '',
+      document: ix && ix.doc >= 0 ? c[ix.doc] || '' : (c.find(x => x && !PAY_DATE.test(x) && !/^[\d,.\s฿]+$/.test(x)) || ''),
+      start: ix && ix.start >= 0 ? c[ix.start] || '' : (dates[0] || ''),
+      end: ix && ix.end >= 0 ? c[ix.end] || '' : (dates[1] || ''),
+      sent: ix && ix.sent >= 0 ? c[ix.sent] || '' : (dates[2] || ''),
+      payment: payText || '',
+      amount: num(payText),
+      links
+    };
+  }
+
   function parsePayouts(html, P) {
     const d = doc(html, P);
     const tables = [...d.querySelectorAll('table')];
     const t = tables.find(tb => tb.classList && tb.classList.contains('payment-report-v2-table'))
       || tables.find(tb => tb.rows[0] && /document|payment|payout|report|amount/i.test(txt(tb.rows[0])));
-    if (!t || !t.rows.length) return [];
-    const headRow = t.tHead && t.tHead.rows[0] ? t.tHead.rows[0] : t.rows[0];
-    const head = [...headRow.cells].map(c => txt(c).toLowerCase());
-    const ix = {
-      prop: headerIndex(head, ['property', 'villa', 'unit']),
-      doc: headerIndex(head, ['document name', 'document', 'report', 'statement']),
-      start: headerIndex(head, ['start', 'from', 'period start']),
-      end: headerIndex(head, ['end', 'to', 'period end']),
-      sent: headerIndex(head, ['sent', 'issued', 'date']),
-      pay: headerIndex(head, ['payment', 'amount', 'net', 'paid', 'total'])
-    };
-    const body = t.tBodies[0] ? [...t.tBodies[0].rows] : [...t.rows].slice(1);
     const out = [];
-    body.forEach(r => {
-      if (r.cells.length < 3) return;
-      const c = [...r.cells].map(txt);
-      if (/document name|property/i.test(c.join(' ')) && c.length === head.length && /payment|amount/i.test(c.join(' '))) return;
-      const payText = ix.pay >= 0 ? c[ix.pay] : (c.find(x => /\d/.test(x) && /[\d,]+\.\d{2}/.test(x)) || '');
-      const links = rowLinks(r);
-      if (!payText && !links.length && !(ix.doc >= 0 && c[ix.doc])) return;
-      out.push({
-        property: ix.prop >= 0 ? c[ix.prop] || '' : '',
-        document: ix.doc >= 0 ? c[ix.doc] || '' : '',
-        start: ix.start >= 0 ? c[ix.start] || '' : '',
-        end: ix.end >= 0 ? c[ix.end] || '' : '',
-        sent: ix.sent >= 0 ? c[ix.sent] || '' : '',
-        payment: payText || '',
-        amount: num(payText),
-        links
+    if (t && t.rows.length) {
+      const headRow = t.tHead && t.tHead.rows[0] ? t.tHead.rows[0] : t.rows[0];
+      const head = [...headRow.cells].map(c => txt(c).toLowerCase());
+      const ix = {
+        prop: headerIndex(head, ['property', 'villa', 'unit']),
+        doc: headerIndex(head, ['document name', 'document', 'report', 'statement']),
+        start: headerIndex(head, ['start', 'from', 'period start']),
+        end: headerIndex(head, ['end', 'to', 'period end']),
+        sent: headerIndex(head, ['sent', 'issued', 'date']),
+        pay: headerIndex(head, ['payment', 'amount', 'net', 'paid', 'total'])
+      };
+      const body = t.tBodies[0] ? [...t.tBodies[0].rows] : [...t.rows].slice(1);
+      body.forEach(r => {
+        if (r.cells.length < 3) return;
+        const row = payoutFromRow(r, ix);
+        if (row) out.push(row);
+      });
+    }
+    if (out.length) return out;
+    tables.forEach(tb => {
+      const body = tb.tBodies[0] ? [...tb.tBodies[0].rows] : [...tb.rows].slice(1);
+      body.forEach(r => {
+        const row = payoutFromRow(r, null);
+        if (row && (row.links.length || (row.amount && (row.start || row.document)))) out.push(row);
       });
     });
     return out;
+  }
+
+  // Payment rows may arrive as HTML or as a DataTables JSON payload.
+  function parsePayoutPayload(text, P) {
+    const fromHtml = parsePayouts(text, P);
+    if (fromHtml.length) return fromHtml;
+    let j;
+    try { j = JSON.parse(text); } catch (e) { return []; }
+    const rows = Array.isArray(j) ? j : (j && (j.data || j.result || j.rows || j.aaData)) || [];
+    if (!Array.isArray(rows)) return [];
+    return rows.map(r => {
+      if (Array.isArray(r)) {
+        const cells = r.map(x => String(x == null ? '' : x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+        const dates = cells.filter(x => PAY_DATE.test(x));
+        const payText = cells.find(x => /[\d,]+\.\d{2}/.test(x)) || '';
+        const links = r.map(x => { const m = /href=["']([^"']+)["']/i.exec(String(x || '')); return m ? m[1] : ''; }).filter(Boolean);
+        if (!payText && !links.length) return null;
+        return { property: cells[0] || '', document: cells[1] || '', start: dates[0] || '', end: dates[1] || '', sent: dates[2] || '', payment: payText, amount: num(payText), links };
+      }
+      if (!r || typeof r !== 'object') return null;
+      const payText = String(r.payment || r.amount || r.net || r.total || '');
+      const links = [r.pdf, r.link, r.url, r.file].filter(x => typeof x === 'string' && x);
+      if (!payText && !links.length && !r.document && !r.document_name) return null;
+      return {
+        property: String(r.property || r.villa || ''),
+        document: String(r.document || r.document_name || r.report || ''),
+        start: String(r.start || r.start_date || r.from || ''),
+        end: String(r.end || r.end_date || r.to || ''),
+        sent: String(r.sent || r.sent_date || r.date || ''),
+        payment: payText,
+        amount: num(payText),
+        links
+      };
+    }).filter(Boolean);
+  }
+
+  function payoutDiag(html, P) {
+    const d = doc(String(html || ''), P);
+    const flat = String(html || '').replace(/\s+/g, ' ');
+    const at = flat.search(/<table/i);
+    const tables = [...d.querySelectorAll('table')].slice(0, 6).map(t => ({
+      cls: t.className || '',
+      rows: t.rows.length,
+      headers: t.rows[0] ? [...t.rows[0].cells].map(txt).slice(0, 10) : []
+    }));
+    const scripts = [...d.querySelectorAll('script')].map(s => s.textContent || '').join('\n');
+    const urls = [...scripts.matchAll(/(?:url|ajax)\s*[:(]\s*['"]([^'"]+)['"]/g)].map(m => m[1]).filter(u => /^\/|https?:|external-user|payment|payout|report/i.test(u)).slice(0, 8);
+    return { login: isLoginPage(html), hasTable: at >= 0, tables, urls, sample: flat.slice(at >= 0 ? at : 0, (at >= 0 ? at : 0) + 1500) };
   }
 
   // ---- booking calendar ----
@@ -208,10 +276,72 @@
       if (fields[e.name] == null || fields[e.name] === '') fields[e.name] = fieldValue(e);
     });
     if (token && fields._csrfToken == null) fields._csrfToken = token;
+    const villaEl = d.querySelector('#villa, select[name=villa], select[name=villa_id], input[name=villa_id]');
+    const villaId = fields.villa_id || (villaEl ? fieldValue(villaEl) : '') || '';
+    if (villaId) fields.villa_id = villaId;
     const rangeKey = Object.keys(fields).find(k => RANGE.test(fields[k] || '')) || (Object.prototype.hasOwnProperty.call(fields, 'date_range') ? 'date_range' : null);
     const monthKey = Object.keys(fields).find(k => /^(mm|month)$/i.test(k)) || null;
     const yearKey = Object.keys(fields).find(k => /^(yyyy|year)$/i.test(k)) || null;
-    return { url, fields, rangeKey, monthKey, yearKey, token, found: !!fn, snippet: snip.slice(0, 3000) };
+    const calls = [];
+    const callRe = /getVillaBookingDetail\s*\(([^)]*)\)/g; let call;
+    while ((call = callRe.exec(script))) {
+      const before = script.slice(Math.max(0, call.index - 16), call.index);
+      if (!/function\s+$/.test(before)) calls.push(call[0]);
+    }
+    const pickerAt = script.search(/daterangepicker|datepicker\s*\(|date_range/);
+    const hint = [
+      calls.slice(0, 6).join('\n'),
+      pickerAt >= 0 ? script.slice(Math.max(0, pickerAt - 180), pickerAt + 420) : ''
+    ].filter(Boolean).join('\n---\n').slice(0, 1800);
+    return { url, fields, rangeKey, monthKey, yearKey, token, villaId, found: !!fn, snippet: snip.slice(0, 3000), hint };
+  }
+
+  function villaIdFrom(html, P) {
+    const d = doc(html, P);
+    const sels = ['#villa', 'select[name=villa]', 'select[name=villa_id]', 'input[name=villa_id]', 'input[name=villa]'];
+    for (const s of sels) {
+      const el = d.querySelector(s);
+      if (el && el.tagName === 'SELECT') {
+        const chosen = el.querySelector('option[selected]') || el.options[el.selectedIndex] || el.options[0];
+        const v = chosen ? String(chosen.getAttribute('value') || '').trim() : '';
+        if (/^\d+$/.test(v)) return v;
+      }
+      const v = el ? String(fieldValue(el) || '').trim() : '';
+      if (/^\d+$/.test(v)) return v;
+    }
+    const opt = [...d.querySelectorAll('select option[selected], select option')].map(o => String(o.getAttribute('value') || '').trim()).find(v => /^\d+$/.test(v));
+    if (opt) return opt;
+    const m = /[?&]villa_id=(\d+)/i.exec(html) || /["']villa_id["']\s*[:=]\s*["']?(\d+)/i.exec(html);
+    return m ? m[1] : '';
+  }
+
+  // The bookings page asks for one month at a time. The live date-range text is filled in by the page script, so try the month fields first.
+  function calendarAttempts(y, m) {
+    const last = new Date(y, m, 0).getDate();
+    const mm = pad(m), dd = pad(last);
+    return [
+      { label: 'month', month: String(m), year: String(y), date_range: '' },
+      { label: 'dmy-slash', month: String(m), year: String(y), date_range: `01/${mm}/${y} - ${dd}/${mm}/${y}` },
+      { label: 'mdy-slash', month: String(m), year: String(y), date_range: `${mm}/01/${y} - ${mm}/${dd}/${y}` },
+      { label: 'dmy-dash', month: String(m), year: String(y), date_range: `01-${mm}-${y} - ${dd}-${mm}-${y}` },
+      { label: 'iso', month: String(m), year: String(y), date_range: `${y}-${mm}-01 - ${y}-${mm}-${dd}` },
+      { label: 'dmy-pair', month: String(m), year: String(y), date_range: `01-${mm}-${y}/${dd}-${mm}-${y}` }
+    ];
+  }
+
+  function portalError(text) {
+    const raw = String(text || '');
+    const h2 = /<h2>([^<]+)<\/h2>/i.exec(raw);
+    const err = /<strong>\s*Error:\s*<\/strong>\s*([^<]+)/i.exec(raw);
+    if (h2 || err) return [h2 && h2[1], err && err[1]].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    return raw.replace(/\s+/g, ' ').slice(0, 180);
+  }
+
+  function bookingJsonOk(text) {
+    try {
+      const j = JSON.parse(text);
+      return !!(j && typeof j === 'object' && (j.response === 'success' || j.days_name || j.result));
+    } catch (e) { return false; }
   }
 
   function rangeStartIso(range) {
@@ -423,6 +553,6 @@
     return stays;
   }
 
-  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, calendarConfig, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
+  const api = { num, isLoginPage, loginFields, parsePerformance, parsePayouts, parsePayoutPayload, payoutDiag, calendarConfig, villaIdFrom, calendarAttempts, portalError, bookingJsonOk, monthRange, rangeStartIso, parseCalendar, parseOwnerCalendar, parseBookingJson, staysFrom };
   if (typeof module !== 'undefined') module.exports = api; else root.CM = api;
 })(this);

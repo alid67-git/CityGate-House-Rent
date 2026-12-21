@@ -92,6 +92,45 @@ assert(!/[();]/.test(cfg.url), 'calendar url is not a script fragment');
 
 const tokenPage = calPage.replace('<script>', '<script>\nvar csrfToken = "abc123token";\n');
 assert(CM.calendarConfig(tokenPage, P).token === 'abc123token', 'csrf token read from page script');
+assert(CM.calendarConfig(calPage, P).villaId === '9', 'villa id read for the calendar request');
+assert(CM.villaIdFrom('<select id="villa"><option value="4">Other</option><option value="9" selected>P111</option></select>', P) === '9', 'selected villa id');
+
+const liveCal = `<!DOCTYPE html><html><body>
+<select id="villa" name="villa"><option value="42" selected>Citygate P111</option></select>
+<input class="daterange" name="date_range" value="">
+<script>
+var csrfToken = "tok";
+function getVillaBookingDetail(month, year, date_range) {
+  $.ajax({
+    url: SITE_URL+'/external-user/getVillaBookingDetail',
+    type: 'POST',
+    dataType: "JSON",
+    data: { villa_id: $('#villa').val(), month: month, year: year, date_range: date_range }
+  });
+}
+$(function(){ getVillaBookingDetail('', '', ''); });
+$('.daterange').daterangepicker({ locale: { format: 'DD/MM/YYYY', separator: ' - ' } });
+</script>
+</body></html>`;
+const liveCfg = CM.calendarConfig(liveCal, P);
+assert(liveCfg.fields.villa_id === '42', 'live calendar villa id');
+assert(liveCfg.monthKey === 'month' && liveCfg.yearKey === 'year', 'live calendar uses month and year');
+assert(/DD\/MM\/YYYY/.test(liveCfg.hint) && /getVillaBookingDetail\('', '', ''\)/.test(liveCfg.hint), 'calendar hint keeps the page date format and first call');
+const attempts = CM.calendarAttempts(2026, 12);
+assert(attempts[0].label === 'month' && attempts[0].date_range === '' && attempts[0].month === '12', 'first calendar try asks by month');
+assert(attempts.some(a => a.date_range === '01/12/2026 - 31/12/2026'), 'day-month range is one of the tries');
+assert(CM.bookingJsonOk('{"response":"success","days_name":{"2026-12-01":"Tue"},"result":[]}'), 'success json is recognised');
+assert(!CM.bookingJsonOk('<html><h2>An Internal Error Has Occurred</h2></html>'), 'error html is not booking json');
+assert(/Internal Error/.test(CM.portalError('<h2>An Internal Error Has Occurred</h2><strong>Error: </strong> An Internal Error Has Occurred.')), 'portal error text is shortened');
+
+const spacedPay = '<html><head>' + ' '.repeat(80) + '<script src="/VM/js/app.js"></script></head><body>' + ' '.repeat(400) + '<table class="payment-report-v2-table"><tr><th>Document</th><th>Amount</th></tr></table><script>var x = "' + 'z'.repeat(200) + '";</script></body></html>';
+const payDiag = CM.payoutDiag(spacedPay, P);
+assert(payDiag.sample.startsWith('<table'), 'payout sample starts at the table, got ' + payDiag.sample.slice(0, 40));
+assert(payDiag.tables[0] && payDiag.tables[0].headers[0] === 'Document', 'payout diagnostic lists table headers');
+const loosePays = CM.parsePayouts('<table><tr><td>P111</td><td>Dec statement</td><td>01-12-2026</td><td>31-12-2026</td><td>12,450.50</td><td><a href="/VM/external-user/report.pdf">PDF</a></td></tr></table>', P);
+assert(loosePays.length === 1 && loosePays[0].links[0] === '/VM/external-user/report.pdf', 'payout row parsed from dates and a pdf link');
+const jsonPays = CM.parsePayoutPayload(JSON.stringify({ data: [{ property: 'P111', document: 'Dec', start: '01-12-2026', end: '31-12-2026', payment: '100.00', pdf: '/VM/a.pdf' }] }), P);
+assert(jsonPays.length === 1 && jsonPays[0].amount === 100, 'payout json payload');
 
 const bookingJson = JSON.stringify({
   response: 'success',
