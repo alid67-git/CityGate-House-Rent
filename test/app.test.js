@@ -1,6 +1,7 @@
 const { JSDOM } = require('jsdom');
 const CM = require('../www/parse.js');
 const LEDGER = require('../www/ledger.js');
+const UPDATE = require('../www/update.js');
 
 const dom = new JSDOM('');
 const P = dom.window.DOMParser;
@@ -88,6 +89,11 @@ assert(cfg.fields.villa_id === '9', 'villa id read from the page');
 assert(cfg.rangeKey === 'date_range', 'date range field');
 assert(cfg.monthKey === 'mm' && cfg.yearKey === 'yyyy', 'month and year fields');
 assert(!/[();]/.test(cfg.url), 'calendar url is not a script fragment');
+
+assert(UPDATE.isNewer('1.4.0', '1.3.0'), '1.4.0 is newer than 1.3.0');
+assert(!UPDATE.isNewer('1.4.0', '1.4.0'), 'same version is not newer');
+assert(!UPDATE.isNewer('1.2.9', '1.3.0'), 'older remote is not newer');
+assert(UPDATE.isNewer('1.10.0', '1.9.0'), 'minor versions compare numerically');
 
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
 console.log('all passed');

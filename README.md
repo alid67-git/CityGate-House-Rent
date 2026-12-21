@@ -11,7 +11,7 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 
 ## Kurulum
 
-**Android:** Releases bölümünden en son `CitygateP111.apk` dosyasını telefona indir, aç, "bilinmeyen kaynaklardan yüklemeye izin ver" de.
+**Android:** Releases bölümünden en son `CitygateP111.apk` dosyasını telefona indir, aç, "bilinmeyen kaynaklardan yüklemeye izin ver" de. 1.4.0 ve sonrası uygulama açılınca GitHub’daki yeni sürümü kontrol eder ve “Yeni sürümü yükle” der. Bu denetim ilk kez 1.4.0 ile geldiği için o sürüm bir kez elle kurulmalıdır.
 
 **iPhone:** iOS derlemesi imzasızdır (`CitygateP111-unsigned.ipa`). Yüklemek için:
 - Ücretsiz yol: bilgisayarda Sideloadly veya AltStore ile kendi Apple ID'nle imzalayıp yükle (7 günde bir yenilemek gerekir).

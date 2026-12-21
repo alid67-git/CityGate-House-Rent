@@ -117,11 +117,21 @@ h2{font-size:21px;margin-bottom:12px}
 .miss{color:#b45309}
 textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
+#updBar{position:sticky;top:0;z-index:8;background:#fff4e8;color:#0c2430;padding:12px 16px;display:grid;gap:8px;border-bottom:1px solid #f0d2b8}
+#updBar b{font-size:16px}
+#updBar span{font-size:14px;color:#5b7380}
+#updBar button{width:100%}
 </style>
 </head>
 <body>
 
 <div id="loading" class="hide">Portaldan veriler alınıyor…</div>
+
+<div id="updBar" class="hide">
+<b>Yeni sürüm <span id="updVer"></span> hazır</b>
+<span id="updText">Kurulu sürüm eski. Yeni sürümü yükle.</span>
+<button class="primary" type="button" id="updGo">Yeni sürümü yükle</button>
+</div>
 
 <div id="login">
 <form id="lf" autocomplete="on">
@@ -227,12 +237,14 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div></section>
 
 <section><a class="ghost" style="display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600;color:var(--ink)" href="https://clubmiracle.asia/VM/Owner">Portalı tarayıcıda aç ↗</a></section>
+<p class="hint" id="appVer"></p>
 <p class="hint" id="note"></p>
 </main>
 </div>
 
 <script src="parse.js"></script>
 <script src="ledger.js"></script>
+<script src="update.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
