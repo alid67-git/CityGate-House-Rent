@@ -4,7 +4,9 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 
 - Kullanıcı adı ve şifre uygulamada girilir; doğrudan Club Miracle'a gönderilir, başka sunucu yoktur.
 - Performance sayfasından: bu ay ve sonraki ay dolu gece, doluluk, brüt kira, sana kalan net; yıllık aylık brüt kira, ortalama gecelik fiyat.
-- Rental Payouts sayfasından: aylık ödeme raporları.
+- Rezervasyon takvimi: ay görünümü, giriş/çıkış günleri, sahip kullanımı.
+- Rental Payouts sayfasından: aylık ödeme raporları ve PDF.
+- P110 için 2026 ekstre gelirleri: Ocak–Temmuz dosyadan, sonraki aylar uygulamadan girilir.
 - ₺ / $ karşılıkları için kur elle girilir.
 
 ## Kurulum
@@ -23,6 +25,7 @@ Android imzası için depo secret'ları: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTO
 
 ## Yapı
 
-- `www/parse.js` portal HTML'ini ayrıştırır (Performance, Payouts, giriş formu).
+- `www/parse.js` portal HTML'ini ayrıştırır (Performance, Payouts, sahip takvimi, giriş formu).
+- `www/ledger.js` P110 ekstre hesabı (temizlik, elektrik, su, %30, stopaj).
 - `www/app.js` giriş, veri çekme, önbellek ve ekran.
 - Native HTTP (CapacitorHttp) kullanıldığı için tarayıcı CORS kısıtı yoktur; tarayıcıda açılırsa giriş çalışmaz.

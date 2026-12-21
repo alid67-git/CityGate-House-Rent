@@ -11,9 +11,9 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.1}
-button,input{font:inherit;font-size:16px}
+button,input,select{font:inherit;font-size:16px}
 button{min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600;cursor:pointer}
-input{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);color:var(--ink);width:100%}
+input,select{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);color:var(--ink);width:100%}
 label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 .primary{background:var(--coral);color:#fff}
 .ghost{background:var(--sea2);color:var(--ink)}
@@ -90,10 +90,31 @@ h2{font-size:21px;margin-bottom:12px}
 .stays div.now{border:2px solid var(--coral)}
 .stays b{font-size:16px}.stays .r{text-align:end;font-weight:700}
 .stays span{color:var(--mute);font-size:13px}
-.strip{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;margin-bottom:12px}
-.strip i{height:16px;border-radius:3px;background:var(--sea2)}
-.strip i.b{background:var(--coral)}.strip i.o{background:linear-gradient(135deg,var(--coral) 50%,var(--sea2) 50%)}
-.strip i.t{outline:2px solid var(--ink)}
+.calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calnav b{font-size:18px}
+.calnav button{min-width:44px;background:var(--sea2);color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{text-align:center;font-size:12px;color:var(--mute);padding:2px 0 4px}
+.cal button{min-height:46px;border-radius:10px;padding:0;background:var(--sea2);color:var(--ink);font-weight:650;display:grid;place-items:center;line-height:1}
+.cal button small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px}
+.cal button.mute{opacity:.35;background:transparent}
+.cal button.booked{background:var(--coral);color:#fff}
+.cal button.owner{background:#e0b000;color:#1c1600}
+.cal button.turn{background:linear-gradient(135deg,var(--coral) 52%,var(--sea2) 52%)}
+.cal button.today{outline:2px solid var(--sea)}
+.cal button.sel{box-shadow:0 0 0 2px var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:12px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--sea2)}
+.legend i.booked{background:var(--coral)}.legend i.owner{background:#e0b000}
+.legend i.turn{background:linear-gradient(135deg,var(--coral) 50%,var(--sea2) 50%)}
+.dayinfo{margin-top:12px}
+.led{display:grid;gap:10px}
+.led article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.led article.open{border-color:var(--sea)}
+.led b{font-size:16px}.led .r{text-align:end;font-weight:700}
+.led span{color:var(--mute);font-size:13px}
+.led .detail{grid-column:1/-1;margin-top:6px;color:var(--ink);font-size:14px}
+.miss{color:#b45309}
 textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
 </style>
@@ -132,8 +153,13 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div></header>
 
 <main>
-<section><h2>Rezervasyonlar</h2>
-<div class="card"><div class="strip" id="strip"></div><p class="hint" style="margin:0 0 4px">Önümüzdeki 60 gün: turuncu dolu, çizgili çıkış günü, çerçeveli bugün.</p></div>
+<section><h2>Takvim</h2>
+<div class="card">
+<div class="calnav"><button type="button" id="calPrev" aria-label="Önceki ay">‹</button><b id="calTitle">Takvim</b><button type="button" id="calNext" aria-label="Sonraki ay">›</button></div>
+<div class="cal" id="cal"></div>
+<div class="legend"><span><i class="booked"></i>Dolu</span><span><i class="turn"></i>Giriş / çıkış</span><span><i class="owner"></i>Sahip</span><span><i></i>Boş</span></div>
+<p class="hint dayinfo" id="dayInfo">Bir güne dokununca o günün durumu görünür.</p>
+</div>
 <div class="stays" id="stays" style="margin-top:10px"></div>
 </section>
 
@@ -152,7 +178,35 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 
 <section><h2>Aylık brüt kira</h2><div class="card"><div class="bars" id="bars"></div></div></section>
 
-<section><h2>Ödeme raporları</h2><div class="pay" id="pay"></div></section>
+<section>
+<h2>P110 ekstre gelirleri</h2>
+<p class="hint" id="ledNote" style="margin-top:-4px">Citygate Kamala P110 için 2026 Rental Details ekstreleri. Portal tahmini değil, ekstre netidir.</p>
+<div class="yr" id="ledSum"></div>
+<div class="card" style="margin-top:10px"><div class="bars" id="ledBars"></div></div>
+<div class="led" id="ledMonths" style="margin-top:10px"></div>
+<div class="card" id="ledEdit" style="margin-top:10px">
+<p class="hint" style="margin-top:0">Yeni ekstre gelince ayı seçip sarı hücreleri gir. Temizlik, elektrik, su, yönetim payı ve stopaj kendiliğinden hesaplanır.</p>
+<div class="set">
+<label>Ay<select id="ledMonth"></select></label>
+<label>Gece<input id="ledNights" type="number" inputmode="numeric" min="0"></label>
+<label>Oda geliri ฿<input id="ledRoom" type="number" inputmode="decimal" step="0.01"></label>
+<label>Elektrik birim<input id="ledElec" type="number" inputmode="decimal" step="0.1"></label>
+<label>Su birim<input id="ledWater" type="number" inputmode="decimal" step="0.1"></label>
+<label>Ekstre neti ฿<input id="ledStmt" type="number" inputmode="decimal" step="0.01"></label>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="primary" type="button" id="ledSave">Ayı kaydet</button>
+<button class="ghost" type="button" id="ledClear">Ayı temizle</button>
+</div>
+<p class="hint" id="ledMsg"></p>
+</div>
+</section>
+
+<section>
+<h2>Ödeme raporları</h2>
+<div class="yr" id="paySum" style="margin-bottom:10px"></div>
+<div class="pay" id="pay"></div>
+</section>
 
 <section>
 <h2>Kur</h2>
@@ -178,6 +232,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 
 <script src="parse.js"></script>
+<script src="ledger.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
