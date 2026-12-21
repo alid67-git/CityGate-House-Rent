@@ -144,6 +144,23 @@ const bookingJson = JSON.stringify({
 });
 const jsonDays = CM.parseBookingJson(bookingJson, 'P111');
 assert(jsonDays.length === 4 && jsonDays[0].status === 'Check-in' && jsonDays[1].status === 'Booked' && jsonDays[3].status === 'Check-out', 'json calendar days');
+const liveBooking = JSON.stringify({
+  response: 'success',
+  message: 'These properties are available between December',
+  result: [{
+    villa: ' Citygate P111',
+    display_price: 'yes',
+    dates: {
+      '2026-12-10': { availability: 'half-checked-bottom', price: '3200' },
+      '2026-12-11': { availability: 'booked', price: '3200' },
+      '2026-12-12': { availability: 'empty', price: '' }
+    }
+  }]
+});
+const liveDays = CM.parseBookingJson(liveBooking, 'Condo Citygate P111');
+assert(liveDays.length === 3 && liveDays[0].status === 'Check-in' && liveDays[1].status === 'Booked' && liveDays[1].price === 3200 && liveDays[2].status === '', 'live calendar dates use availability and price');
+assert(CM.bookingAvailabilities(liveBooking).includes('booked'), 'availability values are listed');
+assert(CM.payoutTableUrl('$("#zero_config").DataTable({ ajax: { url: "/VM/external-user/getPaymentReportData", type: "POST" } })') === '/VM/external-user/getPaymentReportData', 'payout table ajax url');
 
 assert(UPDATE.isNewer('1.4.0', '1.3.0'), '1.4.0 is newer than 1.3.0');
 assert(!UPDATE.isNewer('1.4.0', '1.4.0'), 'same version is not newer');
