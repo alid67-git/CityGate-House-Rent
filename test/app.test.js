@@ -174,6 +174,7 @@ assert(UPDATE.isNewer('1.4.0', '1.3.0'), '1.4.0 is newer than 1.3.0');
 assert(!UPDATE.isNewer('1.4.0', '1.4.0'), 'same version is not newer');
 assert(!UPDATE.isNewer('1.2.9', '1.3.0'), 'older remote is not newer');
 assert(UPDATE.isNewer('1.10.0', '1.9.0'), 'minor versions compare numerically');
+assert(UPDATE.newest(['v1.4.7', '1.4.8', 'android-latest', '1.4.6']) === '1.4.8', 'newest version ignores rolling tags');
 
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
 console.log('all passed');

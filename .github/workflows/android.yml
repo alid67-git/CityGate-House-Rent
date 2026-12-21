@@ -40,18 +40,7 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
-          python3 - << 'PY'
-          from pathlib import Path
-          p = Path('android/app/src/main/AndroidManifest.xml')
-          text = p.read_text()
-          perm = '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
-          if perm not in text:
-              needle = '<uses-permission android:name="android.permission.INTERNET" />'
-              if needle not in text:
-                  raise SystemExit('INTERNET permission missing from AndroidManifest.xml')
-              text = text.replace(needle, needle + '\n    ' + perm, 1)
-              p.write_text(text)
-          PY
+          python3 scripts/patch-android-installer.py
 
       - name: Stamp Android version
         run: |
@@ -106,3 +95,19 @@ jobs:
             CitygateP111-${{ env.VERSION }}.apk
             version.json
           make_latest: true
+
+      - name: Publish rolling android-latest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Citygate P111 Android (latest) - ${{ env.VERSION }}
+          files: |
+            CitygateP111.apk
+            version.json
+          make_latest: false
+          body: |
+            Sabit indirme:
+
+            https://github.com/alid67-git/CityGate-House-Rent/releases/download/android-latest/CitygateP111.apk
+
+            Sürüm: ${{ env.VERSION }}

@@ -11,14 +11,16 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 
 ## Kurulum
 
-**Android:** Releases bölümünden en son `CitygateP111.apk` dosyasını telefona indir, aç, "bilinmeyen kaynaklardan yüklemeye izin ver" de. 1.4.0 ve sonrası uygulama açılınca GitHub’daki yeni sürümü kontrol eder ve “Yeni sürümü yükle” der. Bu denetim ilk kez 1.4.0 ile geldiği için o sürüm bir kez elle kurulmalıdır.
+**Android:** Sabit indirme adresi her sürümde aynıdır: `https://github.com/alid67-git/CityGate-House-Rent/releases/download/android-latest/CitygateP111.apk`
+
+Uygulama açılınca bu adresteki sürümü kontrol eder. Yeni sürüm varsa APK’yı kendi indirir, yüzdeyi gösterir ve Android kurulum ekranını açar. İlk seferde telefon Citygate P111 için bilinmeyen kaynaklardan yüklemeye izin ister. 1.4.8’den önceki kurulum bu iç kurulumu henüz içermez; o sürüm bir kez Chrome’dan kurulmalıdır.
 
 ## Sürüm
 
 Tek kaynak `package.json` içindeki `version` alanıdır. Biçim `X.Y.Z` olur.
 
 - Kullanıcıya görünen değişikliklerde sürüm yükseltilir.
-- Uygulama içi güncelleme APK’yı indirir ve Android kurulum ekranını açar. Bunun için pakette `REQUEST_INSTALL_PACKAGES` izni vardır. İlk seferde telefon Citygate P111 için bilinmeyen kaynaklardan yüklemeye izin ister.
+- Android güncellemesi MediaAtlas ile aynı düzendedir: sabit `android-latest` adresi, uygulama içi indirme, yüzde, sonra kurulum ekranı. Sürümlü `vX.Y.Z` yayını da durur.
 - Android ve iOS aynı `vX.Y.Z` GitHub Release’ine çıkar.
 - Release içinde `CitygateP111.apk`, `CitygateP111-X.Y.Z.apk`, iOS paketleri ve `version.json` durur.
 - Uygulama kurulu sürümü `version.json` ile karşılaştırır. Kurulu sürüm daha eskiyse “Yeni sürümü yükle” der.
