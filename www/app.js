@@ -30,6 +30,36 @@
 
   let data = null, rates = { tryPerThb: 0, usdPerThb: 0 }, selYear = null, creds = null;
   let ledger = LEDGER.seedLedger(), cal = null, selDay = null, openLed = null;
+  let history = [], pdfSaved = {}, backupMeta = null, syncing = false;
+
+  function deviceOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+  function showBackup(msg, offline) {
+    const el = $('bak');
+    if (!el) return;
+    if (!msg) { el.classList.add('hide'); el.textContent = ''; return; }
+    el.textContent = msg;
+    el.classList.toggle('offline', !!offline);
+    el.classList.remove('hide');
+  }
+  function backupText(offline) {
+    const when = backupMeta && backupMeta.savedAt ? new Date(backupMeta.savedAt).toLocaleString('tr-TR') : '';
+    const months = (backupMeta && backupMeta.payoutMonths || []).join(', ');
+    const bits = [];
+    bits.push(offline ? 'Çevrimdışı: telefondaki yedek gösteriliyor.' : 'Telefondaki yedek hazır.');
+    if (when) bits.push('Son kayıt: ' + when + '.');
+    if (months) bits.push('Kayıtlı rapor ayları: ' + months + '.');
+    if (syncing) bits.push('Güncelleniyor…');
+    return bits.join(' ');
+  }
+  async function saveBackup(next) {
+    backupMeta = BACKUP.snapshotMeta(next);
+    await store.set('cache', JSON.stringify(next));
+    await store.set('backupMeta', JSON.stringify(backupMeta));
+    await store.set('history', JSON.stringify(history));
+    await store.set('pdfSaved', JSON.stringify(pdfSaved));
+  }
   const pad = n => String(n).padStart(2, '0');
   const isoOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
   const fmt2 = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -227,9 +257,15 @@
   }
   async function compareAndNotify(prev, next) {
     if (!prev) return;
-    const oldStays = new Set((prev.stays || []).map(s => s.checkin));
-    if (prev.calendarOk && next.calendarOk) for (const s of next.stays || []) {
-      if (!oldStays.has(s.checkin) && !s.fromBefore) await notify('Yeni rezervasyon', `${trDate(s.checkin)} giriş · ${s.nights} gece · ฿${fmt(s.total)}`);
+    const events = BACKUP.diffStays(prev, next);
+    if (events.length) {
+      history = BACKUP.mergeHistory(history, events, 100);
+      await store.set('history', JSON.stringify(history));
+      for (const ev of events) {
+        const s = ev.stay || {};
+        if (ev.type === 'new') await notify('Yeni rezervasyon', `${trDate(s.checkin)} giriş · ${s.nights} gece · ฿${fmt(s.total)}`);
+        if (ev.type === 'removed') await notify('Silinen rezervasyon', `${trDate(s.checkin)}${s.checkout ? ' → ' + trDate(s.checkout) : ''} · ${s.nights} gece · ฿${fmt(s.total)}`);
+      }
     }
     const oldPay = new Set((prev.payouts || []).map(p => p.document + p.start));
     if (prev.payouts) for (const p of next.payouts || []) {
@@ -238,18 +274,65 @@
   }
 
   // ---- PDF reports ----
-  async function openReport(href) {
+  async function openStoredPdf(key) {
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    if (!P || !P.Filesystem || !key) return false;
+    try {
+      const uri = await P.Filesystem.getUri({ path: 'reports/' + key + '.pdf', directory: 'DATA' });
+      if (P.FileOpener) await P.FileOpener.open({ filePath: uri.uri, contentType: 'application/pdf' });
+      else if (P.Share) await P.Share.share({ title: 'Ödeme raporu', url: uri.uri });
+      return true;
+    } catch (e) { return false; }
+  }
+  async function savePdf(key, base64) {
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    if (!P || !P.Filesystem || !key || !base64) return false;
+    await P.Filesystem.writeFile({ path: 'reports/' + key + '.pdf', data: base64, directory: 'DATA', recursive: true });
+    pdfSaved[key] = Date.now();
+    await store.set('pdfSaved', JSON.stringify(pdfSaved));
+    return true;
+  }
+  async function downloadPdf(url) {
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    const r = await P.CapacitorHttp.request({ url, method: 'GET', responseType: 'blob' });
+    return r && r.data;
+  }
+  async function prefetchReports(payouts) {
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    if (!P || !P.CapacitorHttp || !P.Filesystem || deviceOffline()) return;
+    for (const p of payouts || []) {
+      const href = p && p.links && p.links[0];
+      if (!href) continue;
+      const key = BACKUP.pdfKey(p);
+      if (pdfSaved[key]) continue;
+      try {
+        const url = /^https?:/i.test(href) ? href : BASE + (href.startsWith('/') ? href : '/VM/' + href);
+        const data64 = await downloadPdf(url);
+        if (data64) await savePdf(key, data64);
+      } catch (e) {}
+    }
+  }
+  async function openReport(href, payout) {
     const P = window.Capacitor && window.Capacitor.Plugins;
     const url = /^https?:/i.test(href) ? href : BASE + (href.startsWith('/') ? href : '/VM/' + href);
+    const key = payout ? BACKUP.pdfKey(payout) : '';
+    if (key && pdfSaved[key] && await openStoredPdf(key)) return;
+    if (deviceOffline()) {
+      $('note').textContent = key && pdfSaved[key] ? 'Rapor açılamadı.' : 'Çevrimdışı: bu rapor telefona henüz kaydedilmedi.';
+      return;
+    }
     if (!P || !P.CapacitorHttp || !P.Filesystem) { window.open(url, '_blank'); return; }
     busy(true);
     try {
-      const r = await P.CapacitorHttp.request({ url, method: 'GET', responseType: 'blob' });
+      const data64 = await downloadPdf(url);
+      if (key && data64) await savePdf(key, data64);
+      if (key && await openStoredPdf(key)) return;
       const name = 'rapor-' + Date.now() + '.pdf';
-      const w = await P.Filesystem.writeFile({ path: name, data: r.data, directory: 'CACHE' });
+      const w = await P.Filesystem.writeFile({ path: name, data: data64, directory: 'CACHE' });
       if (P.FileOpener) await P.FileOpener.open({ filePath: w.uri, contentType: 'application/pdf' });
       else if (P.Share) await P.Share.share({ title: 'Ödeme raporu', url: w.uri });
     } catch (e) {
+      if (key && await openStoredPdf(key)) return;
       $('note').textContent = 'Rapor açılamadı: ' + e.message;
     } finally { busy(false); }
   }
@@ -313,27 +396,73 @@
     renderPayouts();
     renderCalendar();
     renderLedger();
+    renderHistory();
+    showBackup(backupText(deviceOffline()), deviceOffline());
 
     $('rTry').value = rates.tryPerThb || '';
     $('rUsd').value = rates.usdPerThb || '';
     $('note').textContent = 'Yıllık net, bu ayki brüt/net oranından (%' + Math.round(share * 100) + ') hesaplanan tahmindir; kesin tutarlar ödeme raporlarındadır.';
   }
 
+  function renderHistory() {
+    const box = $('hist');
+    if (!box) return;
+    if (!history.length) {
+      box.innerHTML = '<p class="hint">Henüz yedeklenmiş değişiklik yok. Çevrimiçi yenilemeden sonra yeni veya silinen rezervasyonlar burada kalır.</p>';
+      return;
+    }
+    box.innerHTML = history.map(ev => {
+      const s = ev.stay || {};
+      const title = ev.type === 'removed' ? 'Silinen rezervasyon' : (ev.type === 'changed' ? 'Değişen rezervasyon' : 'Yeni rezervasyon');
+      const range = trDate(s.checkin) + (s.checkout ? ' → ' + trDate(s.checkout) : '');
+      const before = ev.before ? `Önce: ${trDate(ev.before.checkin)}${ev.before.checkout ? ' → ' + trDate(ev.before.checkout) : ''} · ${ev.before.nights} gece · ฿${fmt(ev.before.total)}` : '';
+      const when = new Date(ev.at || Date.now()).toLocaleString('tr-TR');
+      return `<article class="${esc(ev.type)}"><b>${esc(title)}</b><span>${esc(range)} · ${s.nights || 0} gece · ฿${fmt(s.total || 0)}</span>${before ? `<span>${esc(before)}</span>` : ''}<span>${esc(when)}</span></article>`;
+    }).join('');
+  }
+
   async function refresh() {
-    busy(true);
+    if (deviceOffline()) {
+      if (data) {
+        render();
+        show('app');
+        showBackup(backupText(true), true);
+        $('note').textContent = 'İnternet yok. Telefondaki yedek gösteriliyor.';
+      } else {
+        $('note').textContent = 'İnternet yok ve telefonda yedek yok. İlk kez çevrimiçi açıp verileri kaydet.';
+      }
+      return;
+    }
+    const had = !!data;
+    if (!had) busy(true);
+    syncing = true;
+    if (had) showBackup(backupText(false), false);
     try {
       const prev = data;
-      data = await pull();
-      await compareAndNotify(prev, data);
-      await store.set('cache', JSON.stringify(data));
+      const next = await pull();
+      await compareAndNotify(prev, next);
+      data = next;
+      await saveBackup(data);
+      syncing = false;
       render();
       show('app');
+      prefetchReports(data.payouts);
     } catch (e) {
-      if (e.message === 'SESSION' || e.message === 'LOGIN') {
+      syncing = false;
+      if ((e.message === 'SESSION' || e.message === 'LOGIN') && data) {
+        render();
+        show('app');
+        showBackup(backupText(true) + ' Oturum yenilenemedi; çevrimiçi olunca tekrar giriş gerekir.', true);
+      } else if (e.message === 'SESSION' || e.message === 'LOGIN') {
         show('login');
         $('lerr').textContent = e.message === 'LOGIN' ? 'Giriş başarısız. Kullanıcı adı veya şifreyi kontrol et.' : 'Oturum süresi doldu, tekrar giriş yap.';
+      } else if (data) {
+        render();
+        show('app');
+        showBackup(backupText(true), true);
+        $('note').textContent = 'Portala ulaşılamadı (' + e.message + '). Telefondaki yedek gösteriliyor.';
       } else {
-        $('note').textContent = 'Portala ulaşılamadı (' + e.message + '). Son kayıtlı veriler gösteriliyor.';
+        $('note').textContent = 'Portala ulaşılamadı (' + e.message + ').';
       }
     } finally { busy(false); }
   }
@@ -375,14 +504,25 @@
     const rows = (data.payouts || []).map((p, i) => ({ p, i }));
     rows.sort((a, b) => (looseIso(b.p.start) || b.p.start || '').localeCompare(looseIso(a.p.start) || a.p.start || ''));
     const total = rows.reduce((s, x) => s + (x.p.amount || 0), 0);
+    const months = BACKUP.payoutMonths(data.payouts);
+    if ($('payMonths')) {
+      $('payMonths').textContent = months.length
+        ? 'Yedekteki rapor dönemleri: ' + months.join(', ') + (deviceOffline() ? ' · çevrimdışı' : '')
+        : (data.payouts && data.payouts.length ? '' : 'Yedekte ödeme raporu yok.');
+    }
     $('paySum').innerHTML = rows.length
       ? `<div class="acc"><b>฿ ${fmt2(total)}</b><span>${rows.length} rapor toplamı</span></div><div><b>${rows.length}</b><span>ödeme raporu</span></div>`
       : '';
     $('pay').innerHTML = rows.map(({ p, i }) => {
       const period = [showDate(p.start), showDate(p.end)].filter(Boolean).join(' – ');
       const title = p.document || period || 'Ödeme raporu';
-      return `<div><b>${esc(title)}</b><span class="r">฿ ${esc(p.amount ? fmt2(p.amount) : (p.payment || '—'))}</span><span>${esc(period || 'Dönem yok')}${p.property ? ' · ' + esc(p.property) : ''}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + showDate(p.sent) : '')}</span>${(p.links || []).length ? `<button class="ghost pdf" data-pdf="${i}">PDF raporu aç</button>` : ''}</div>`;
-    }).join('') || '<p class="hint">Ödeme raporu okunamadı ya da henüz yok. Ay kapandıysa Yenile’ye bas; sürerse tanı bilgisini gönder.</p>';
+      const key = BACKUP.pdfKey(p);
+      const saved = !!pdfSaved[key];
+      const pdfBtn = (p.links || []).length
+        ? `<button class="ghost pdf" data-pdf="${i}">${saved ? 'Kayıtlı PDF’i aç' : 'PDF raporu aç'}</button>`
+        : (saved ? `<button class="ghost pdf" data-pdf="${i}">Kayıtlı PDF’i aç</button>` : '');
+      return `<div><b>${esc(title)}</b><span class="r">฿ ${esc(p.amount ? fmt2(p.amount) : (p.payment || '—'))}</span><span>${esc(period || 'Dönem yok')}${p.property ? ' · ' + esc(p.property) : ''}${saved ? ' · telefonda' : ''}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + showDate(p.sent) : '')}</span>${pdfBtn}</div>`;
+    }).join('') || '<p class="hint">Ödeme raporu yedekte yok. Çevrimiçiyken Yenile’ye bas; gelen raporlar telefona kaydedilir.</p>';
   }
 
   function dayClass(status) {
@@ -511,7 +651,7 @@
     const b = e.target.closest('button');
     if (b) {
       if (b.dataset.y) { selYear = b.dataset.y; render(); }
-      if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p && p.links[0]) openReport(p.links[0]); }
+      if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p) openReport((p.links && p.links[0]) || '', p); }
       if (b.dataset.day) { selDay = b.dataset.day; renderCalendar(); }
       if (b.id === 'calPrev' || b.id === 'calNext') {
         const step = b.id === 'calNext' ? 1 : -1;
@@ -533,10 +673,14 @@
   $('ledClear').onclick = () => saveLedgerMonth(true);
   $('ledMonth').onchange = () => fillLedgerForm(+$('ledMonth').value);
   $('logout').onclick = async () => {
-    try { await get('/VM/external-user/logout'); } catch (e) {}
-    creds = null; data = null;
-    await store.del('pass'); await store.del('cache');
-    show('login');
+    if (!deviceOffline()) { try { await get('/VM/external-user/logout'); } catch (e) {} }
+    creds = null;
+    await store.del('pass');
+    if (data) {
+      render();
+      show('app');
+      showBackup('Çıkış yapıldı. Telefondaki yedek duruyor; güncellemek için tekrar giriş yap.', true);
+    } else show('login');
   };
   const saveRates = async () => {
     rates = { tryPerThb: +$('rTry').value || 0, usdPerThb: +$('rUsd').value || 0 };
@@ -678,16 +822,31 @@
     if (st.isActive && creds && (!data || Date.now() - data.fetchedAt > 10 * 60 * 1000)) refresh();
   });
   $('updGo').onclick = installUpdate;
+  window.addEventListener('online', () => { if (creds && isNative) refresh(); });
+  window.addEventListener('offline', () => {
+    if (data) { render(); show('app'); showBackup(backupText(true), true); }
+  });
 
   (async function boot() {
     checkUpdate();
     try { rates = { ...rates, ...JSON.parse((await store.get('rates')) || '{}') }; } catch (e) {}
+    try { history = JSON.parse((await store.get('history')) || '[]') || []; } catch (e) { history = []; }
+    try { pdfSaved = JSON.parse((await store.get('pdfSaved')) || '{}') || {}; } catch (e) { pdfSaved = {}; }
+    try { backupMeta = JSON.parse((await store.get('backupMeta')) || 'null'); } catch (e) { backupMeta = null; }
     const u = await store.get('user'), p = await store.get('pass');
     if (u) $('u').value = u;
     if (u && p) { creds = { u, p }; $('rem').checked = true; }
     try { data = JSON.parse((await store.get('cache')) || 'null'); } catch (e) { data = null; }
+    if (data && !backupMeta) backupMeta = BACKUP.snapshotMeta(data);
     try { ledger = LEDGER.mergeLedger(JSON.parse((await store.get('ledger')) || 'null')); } catch (e) { ledger = LEDGER.seedLedger(); }
-    if (data) { render(); show('app'); }
+    if (data) { render(); show('app'); showBackup(backupText(deviceOffline()), deviceOffline()); }
+    if (deviceOffline()) {
+      if (!data) {
+        show('login');
+        $('lerr').textContent = 'İnternet yok ve telefonda yedek yok. İlk kez çevrimiçi giriş yap.';
+      }
+      return;
+    }
     if (creds && isNative) refresh();
   })();
 })();

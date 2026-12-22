@@ -2,6 +2,7 @@ const { JSDOM } = require('jsdom');
 const CM = require('../www/parse.js');
 const LEDGER = require('../www/ledger.js');
 const UPDATE = require('../www/update.js');
+const BACKUP = require('../www/backup.js');
 
 const dom = new JSDOM('');
 const P = dom.window.DOMParser;
@@ -175,6 +176,23 @@ assert(!UPDATE.isNewer('1.4.0', '1.4.0'), 'same version is not newer');
 assert(!UPDATE.isNewer('1.2.9', '1.3.0'), 'older remote is not newer');
 assert(UPDATE.isNewer('1.10.0', '1.9.0'), 'minor versions compare numerically');
 assert(UPDATE.newest(['v1.4.7', '1.4.8', 'android-latest', '1.4.6']) === '1.4.8', 'newest version ignores rolling tags');
+
+const prevPull = {
+  calendarOk: true,
+  stays: [{ checkin: '2027-01-03', checkout: '2027-01-13', nights: 10, total: 34250, kind: 'guest' }]
+};
+const nextPull = {
+  calendarOk: true,
+  fetchedAt: 1,
+  stays: [{ checkin: '2027-02-01', checkout: '2027-02-05', nights: 4, total: 12000, kind: 'guest' }],
+  payouts: [{ start: '01/01/2027', document: 'Jan', links: ['/r.pdf'] }, { start: '2026-12-01', document: 'Dec' }]
+};
+const stayDiff = BACKUP.diffStays(prevPull, nextPull);
+assert(stayDiff.some(e => e.type === 'removed' && e.stay.checkin === '2027-01-03' && e.stay.nights === 10), 'removed stay keeps dates and nights');
+assert(stayDiff.some(e => e.type === 'new' && e.stay.checkin === '2027-02-01'), 'new stay is recorded');
+assert(BACKUP.payoutMonths(nextPull.payouts).join(',') === '2027-01,2026-12', 'backup lists report months');
+assert(BACKUP.mergeHistory([{ type: 'new' }], stayDiff, 2).length === 2, 'history keeps the newest events');
+assert(BACKUP.pdfKey(nextPull.payouts[0]) === BACKUP.pdfKey({ start: '01/01/2027', document: 'Jan', links: ['/r.pdf'] }), 'pdf key is stable');
 
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
 console.log('all passed');
