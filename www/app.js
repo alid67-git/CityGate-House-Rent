@@ -32,7 +32,7 @@
   };
 
   let data = null, selYear = null, creds = null, sessionNotice = '';
-  let ledger = LEDGER.seedLedger(), cal = null, selDay = null, openLed = null;
+  let ledgers = LEDGER.mergeLedgers(null), ledgerYear = 2026, ledger = ledgers[2026], ledgerFormYear = null, cal = null, selDay = null, openLed = null;
   let history = [], pdfSaved = {}, backupMeta = null;
 
   function deviceOffline() {
@@ -456,7 +456,15 @@
     if (!selYear || !years.includes(selYear)) selYear = years.includes(String(now.getFullYear())) ? String(now.getFullYear()) : years[0];
     $('ytabs').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === selYear}">${esc(y)}</button>`).join('');
     const yr = yearMonths(selYear);
-    const combined = selYear === '2026' ? LEDGER.combineYear(ledger, yr.months, share) : null;
+    const yearLedger = ledgers[+selYear] || null;
+    if (yearLedger && ledgerYear !== +selYear) {
+      ledgerYear = +selYear;
+      ledger = yearLedger;
+      openLed = null;
+    } else if (yearLedger) {
+      ledger = yearLedger;
+    }
+    const combined = yearLedger ? LEDGER.combineYear(yearLedger, yr.months, share) : null;
     const rev = combined ? combined.income : (yr.year || yr.months.reduce((s, v) => s + v, 0));
     const net = combined ? combined.net : rev * share;
     const monthIncome = combined ? combined.months.map(m => m.income) : yr.months;
@@ -734,16 +742,18 @@
       if (!m.filled) return `<article data-led="${m.index}"><b>${AYU()[m.index]}</b><span class="r">—</span><span>${esc(t('ledgerEmpty'))}</span><span></span></article>`;
       const diff = m.diff;
       const warn = diff != null && Math.abs(diff) >= 0.02;
-      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${AYU()[m.index]}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} ${esc(t('nightsWord'))} · %${Math.round((m.occupancy || 0) * 100)} ${esc(t('occupancy'))}</span><span style="text-align:end">${esc(t('roomIncome'))} ฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail"><span>${esc(t('received'))}: ฿${fmt2(m.received)}</span><span>${esc(t('roomIncome'))}: ฿${fmt2(m.room)}</span><span>${esc(t('expenses'))}: ฿${fmt2(m.expenses)}</span><span>${esc(t('citygateShare'))}: ฿${fmt2(m.citygate)}</span><span>${esc(t('ownerShare'))}: ฿${fmt2(m.owner)}</span><span>${esc(t('withholding'))}: ฿${fmt2(m.tax)}</span><span>${esc(t('calculatedNet'))}: ฿${fmt2(m.net)}</span>${m.statementNet != null ? `<span>${esc(t('enteredNet'))}: ฿${fmt2(m.statementNet)}</span>` : ''}${warn ? `<span class="miss">${esc(t('difference'))}: ฿${fmt2(diff)}</span>` : ''}</div>` : ''}</article>`;
+      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${AYU()[m.index]}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} ${esc(t('nightsWord'))} · %${Math.min(100, Math.round((m.occupancy || 0) * 100))} ${esc(t('occupancy'))}</span><span style="text-align:end">${esc(t('roomIncome'))} ฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail"><span>${esc(t('received'))}: ฿${fmt2(m.received)}</span><span>${esc(t('roomIncome'))}: ฿${fmt2(m.room)}</span><span>${esc(t('expenses'))}: ฿${fmt2(m.expenses)}</span><span>${esc(t('citygateShare'))}: ฿${fmt2(m.citygate)}</span><span>${esc(t('ownerShare'))}: ฿${fmt2(m.owner)}</span><span>${esc(t('withholding'))}: ฿${fmt2(m.tax)}</span><span>${esc(t('calculatedNet'))}: ฿${fmt2(m.net)}</span>${m.statementNet != null ? `<span>${esc(t('enteredNet'))}: ฿${fmt2(m.statementNet)}</span>` : ''}${warn ? `<span class="miss">${esc(t('difference'))}: ฿${fmt2(diff)}</span>` : ''}</div>` : ''}</article>`;
     }).join('');
     const ledSel = $('ledMonth').value;
-    $('ledMonth').innerHTML = AYU().map((name, i) => `<option value="${i}">${name} 2026</option>`).join('');
-    if (ledSel !== '') $('ledMonth').value = ledSel;
+    const yearChanged = ledgerFormYear !== ledger.year;
+    $('ledMonth').innerHTML = AYU().map((name, i) => `<option value="${i}">${name} ${ledger.year}</option>`).join('');
+    if (ledSel !== '' && !yearChanged) $('ledMonth').value = ledSel;
     else {
       const missing = sum.months.find(m => !m.filled);
-      fillLedgerForm(missing ? missing.index : 0);
+      fillLedgerForm(ledSel !== '' && yearChanged ? +ledSel : (missing ? missing.index : 0));
     }
-    $('ledNote').textContent = t('ledgerNote');
+    ledgerFormYear = ledger.year;
+    $('ledNote').textContent = ledger.year + ' · ' + t('ledgerNote');
   }
 
   async function saveLedgerMonth(clear) {
@@ -754,7 +764,12 @@
     if (!clear && month.room == null) { $('ledMsg').textContent = t('needRoom'); return; }
     month.edited = true;
     ledger.months[index] = month;
-    await store.set('ledger', JSON.stringify({ months: ledger.months.map(m => m && m.edited ? m : null) }));
+    ledgers[ledgerYear] = ledger;
+    const years = {};
+    Object.keys(ledgers).forEach(year => {
+      years[year] = { months: ledgers[year].months.map(m => m && m.edited ? m : null) };
+    });
+    await store.set('ledger', JSON.stringify({ years }));
     openLed = index;
     $('ledMsg').textContent = AYU()[index] + ' ' + (clear ? t('cleared') : t('saved'));
     renderLedger();
@@ -970,7 +985,9 @@
     if (u && p) { creds = { u, p }; $('rem').checked = true; }
     try { data = JSON.parse((await store.get('cache')) || 'null'); } catch (e) { data = null; }
     if (data && !backupMeta) backupMeta = BACKUP.snapshotMeta(data);
-    try { ledger = LEDGER.mergeLedger(JSON.parse((await store.get('ledger')) || 'null')); } catch (e) { ledger = LEDGER.seedLedger(); }
+    try { ledgers = LEDGER.mergeLedgers(JSON.parse((await store.get('ledger')) || 'null')); } catch (e) { ledgers = LEDGER.mergeLedgers(null); }
+    ledgerYear = 2026;
+    ledger = ledgers[2026];
     if (data) { render(); show('app'); }
     if (deviceOffline()) {
       if (!data) {

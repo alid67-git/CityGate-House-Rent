@@ -29,7 +29,7 @@
       histNew: 'Yeni rezervasyon', histRemoved: 'Silinen rezervasyon', histChanged: 'Değişen rezervasyon', before: 'Önce',
       yearSummary: 'özeti', netEstimate: 'net (tahmini, sana kalan)', grossRent: 'brüt kira', mgmtShare: 'yönetim payı', avgNight: 'ort. gecelik ฿',
       monthlyGross: 'Aylık brüt kira',
-      noYearData: 'Bu yıl için portalda aylık rakam yok. 2024 ve 2025 rakamları gelince buraya işlenecek.',
+      noYearData: 'Bu yıl için aylık rakam yok.',
       enteredSummary: 'Girdiğin ekstre', enteredNet: 'ekstre neti', noEnteredYear: 'Bu yıl için eklediğin ekstre rakamı yok.',
       totalIncome: 'toplam gelir', totalIncomeHint: 'Ekstre girdiğin ayların oda geliri ile ekstresi olmayan ayların portal brüt kirası birlikte.',
       yourShareHint: 'Ekstre girdiğin ayların sana kalan neti ile diğer ayların tahmini neti birlikte.',
@@ -69,7 +69,7 @@
       savedMonths: 'Yedekteki rapor dönemleri', offline: 'çevrimdışı', noPayoutBackup: 'Yedekte ödeme raporu yok.',
       needRoom: 'Oda gelirini gir.', cleared: 'temizlendi.', saved: 'kaydedildi.',
       yearNote: 'Yıllık net, bu ayki brüt/net oranından hesaplanan tahmindir; kesin tutarlar ödeme raporlarındadır.',
-      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca aşağı açılır. Her kayıtta değişikliğin yapıldığı gün vurgulanır.\n\nYıl özeti portalın yıllık rakamını ve aylık brüt kirayı gösterir. P111 bölümü senin girdiğin ekstre rakamlarıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nÖdeme raporundan PDF açılır. Açılan rapor telefona kaydolur.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
+      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca aşağı açılır. Her kayıtta değişikliğin yapıldığı gün vurgulanır.\n\nYıl özeti seçilen yılın toplam gelirini ve aylık kazancı gösterir. P111 bölümü o yılın ekstre rakamlarıdır. 2024 Haziran–Aralık ve 2025 Ocak–Haziran kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nÖdeme raporundan PDF açılır. Açılan rapor telefona kaydolur.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
       newStayNotice: 'Yeni rezervasyon', removedStayNotice: 'Silinen rezervasyon', newPayoutNotice: 'Yeni ödeme raporu', checkinWord: 'giriş'
     },
     en: {
@@ -85,7 +85,7 @@
       histNew: 'New booking', histRemoved: 'Removed booking', histChanged: 'Changed booking', before: 'Before',
       yearSummary: 'summary', netEstimate: 'net (estimate, your share)', grossRent: 'gross rent', mgmtShare: 'management share', avgNight: 'avg. nightly ฿',
       monthlyGross: 'Monthly gross rent',
-      noYearData: 'The portal has no monthly figures for this year. 2024 and 2025 figures will be added here when they arrive.',
+      noYearData: 'No monthly figures for this year.',
       enteredSummary: 'Statements you entered', enteredNet: 'statement net', noEnteredYear: 'No statement figures have been added for this year.',
       totalIncome: 'total income', totalIncomeHint: 'Room income from months with a statement, plus portal gross rent for months without one.',
       yourShareHint: 'Statement net for months you entered, plus estimated net for the other months.',
@@ -125,7 +125,7 @@
       savedMonths: 'Saved report periods', offline: 'offline', noPayoutBackup: 'No payment report in the backup.',
       needRoom: 'Enter the room income.', cleared: 'cleared.', saved: 'saved.',
       yearNote: 'Yearly net is an estimate from this month’s gross/net ratio. Exact amounts are in the payment reports.',
-      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nBooking history stays closed. Tap the title to open it downward. Each row highlights the day the change was recorded.\n\nThe year summary shows the portal yearly figure and monthly gross rent. P111 uses the statement figures you enter. Tap a month card once to open the details, and tap it again to close them.\n\nPayment reports open the PDF. An opened report is saved on the phone.\n\nSettings changes the language and holds help, support, and the version.',
+      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nBooking history stays closed. Tap the title to open it downward. Each row highlights the day the change was recorded.\n\nThe year summary shows the selected year’s total income and monthly earnings. P111 uses that year’s statement figures. June–December 2024 and January–June 2025 are already saved. Tap a month card once to open the details, and tap it again to close them.\n\nPayment reports open the PDF. An opened report is saved on the phone.\n\nSettings changes the language and holds help, support, and the version.',
       newStayNotice: 'New booking', removedStayNotice: 'Removed booking', newPayoutNotice: 'New payment report', checkinWord: 'check-in'
     },
     th: {
@@ -141,7 +141,7 @@
       histNew: 'การจองใหม่', histRemoved: 'การจองที่ถูกลบ', histChanged: 'การจองที่เปลี่ยน', before: 'ก่อนหน้า',
       yearSummary: 'สรุป', netEstimate: 'สุทธิ (ประมาณ ส่วนของคุณ)', grossRent: 'ค่าเช่ารวม', mgmtShare: 'ส่วนผู้บริหาร', avgNight: 'เฉลี่ยต่อคืน ฿',
       monthlyGross: 'ค่าเช่ารวมรายเดือน',
-      noYearData: 'พอร์ทัลไม่มีตัวเลขรายเดือนของปีนี้ ตัวเลขปี 2024 และ 2025 จะใส่ที่นี่เมื่อได้รับ',
+      noYearData: 'ไม่มีตัวเลขรายเดือนของปีนี้',
       enteredSummary: 'ใบแจ้งยอดที่คุณกรอก', enteredNet: 'สุทธิใบแจ้งยอด', noEnteredYear: 'ยังไม่มีตัวเลขใบแจ้งยอดที่กรอกสำหรับปีนี้',
       totalIncome: 'รายได้รวม', totalIncomeHint: 'รายได้ห้องของเดือนที่มีใบแจ้งยอด รวมกับค่าเช่ารวมจากพอร์ทัลของเดือนที่ยังไม่มีใบแจ้งยอด',
       yourShareHint: 'ยอดสุทธิของเดือนที่กรอกใบแจ้งยอด รวมกับยอดสุทธิประมาณของเดือนอื่น',
@@ -181,7 +181,7 @@
       savedMonths: 'ช่วงรายงานที่บันทึก', offline: 'ออฟไลน์', noPayoutBackup: 'ไม่มีรายงานการจ่ายเงินในข้อมูลสำรอง',
       needRoom: 'กรอกรายได้ห้อง', cleared: 'ถูกล้างแล้ว', saved: 'บันทึกแล้ว',
       yearNote: 'ยอดสุทธิรายปีเป็นประมาณการจากอัตรารวม/สุทธิของเดือนนี้ ยอดที่แน่นอนอยู่ในรายงานการจ่ายเงิน',
-      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง แต่ละแถวเน้นวันที่บันทึกการเปลี่ยนแปลง\n\nสรุปปีแสดงตัวเลขรายปีและค่าเช่ารวมรายเดือนจากพอร์ทัล ส่วน P111 ใช้ตัวเลขใบแจ้งยอดที่คุณกรอก แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nรายงานการจ่ายเงินเปิดไฟล์ PDF รายงานที่เปิดแล้วจะถูกบันทึกในโทรศัพท์\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
+      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง แต่ละแถวเน้นวันที่บันทึกการเปลี่ยนแปลง\n\nสรุปปีแสดงรายได้รวมและรายได้รายเดือนของปีที่เลือก ส่วน P111 ใช้ตัวเลขใบแจ้งยอดของปีนั้น บันทึกมิถุนายน–ธันวาคม 2024 และมกราคม–มิถุนายน 2025 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nรายงานการจ่ายเงินเปิดไฟล์ PDF รายงานที่เปิดแล้วจะถูกบันทึกในโทรศัพท์\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
       newStayNotice: 'การจองใหม่', removedStayNotice: 'การจองที่ถูกลบ', newPayoutNotice: 'รายงานการจ่ายเงินใหม่', checkinWord: 'เช็คอิน'
     }
   };
