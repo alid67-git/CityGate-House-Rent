@@ -35,6 +35,8 @@ h2{font-size:21px;margin-bottom:12px}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px}
 .chk input{width:22px;min-height:22px;height:22px}
 #login .err{color:#ffd2c7}
+#loginLangs button{background:rgba(255,255,255,.16);color:#fff;min-height:40px}
+#loginLangs button[aria-pressed=true]{background:#fff;color:var(--sea)}
 
 /* hero */
 .hero{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 24px}
@@ -102,9 +104,32 @@ h2{font-size:21px;margin-bottom:12px}
 .calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .calnav b{font-size:18px}
 .calnav button{min-width:44px;background:var(--sea2);color:var(--ink)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cal .wd{text-align:center;font-size:12px;color:var(--mute);padding:2px 0 4px}
-.cal button{min-height:52px;border-radius:10px;padding:4px 2px;background:var(--sea2);color:var(--ink);font-weight:650;display:grid;align-content:center;justify-items:center;gap:1px;line-height:1}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.month{background:var(--sea2);border-radius:10px;padding:4px}
+.month h3{font-size:11px;line-height:1.2}
+.month .net{display:block;margin:2px 0 4px;color:var(--coral);font-size:12px;font-weight:750}
+.month .net small{display:block;color:var(--mute);font-size:9px;font-weight:600}
+.mstats{display:grid;gap:2px;margin-top:4px}
+.mstats div{background:var(--card);border-radius:6px;padding:3px 4px}
+.mstats b{display:block;font-size:10px}
+.mstats span{display:block;color:var(--mute);font-size:8px;line-height:1.2}
+.month .cal{gap:1px}
+.month .cal .wd{font-size:8px;padding:1px 0}
+.month .cal button{min-height:32px;border-radius:3px;padding:1px 0}
+.month .cal button .dn{font-size:9px}
+.month .cal button small{font-size:7px}
+.month .cal button .px{font-size:7px;overflow:visible}
+#calCard{padding:10px}
+.fold{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px 8px}
+.fold summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.fold .hint{margin:0 0 8px}
+.hist .when{color:var(--ink);font-weight:750;font-size:14px}
+.langs{display:flex;gap:8px;flex-wrap:wrap}
+.langs button[aria-pressed=true]{background:var(--sea);color:#fff}
+.helpbody{white-space:pre-wrap;font-size:14px;line-height:1.45}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .wd{text-align:center;font-size:11px;color:var(--mute);padding:2px 0 4px}
+.cal button{min-height:44px;border-radius:10px;padding:3px 1px;background:var(--card);color:var(--ink);font-weight:650;display:grid;align-content:center;justify-items:center;gap:1px;line-height:1}
 .cal button .dn{font-size:14px}
 .cal button small{display:block;font-size:9px;font-weight:700;opacity:.9}
 .cal button .px{display:block;font-size:9px;font-style:normal;font-weight:800;color:#ffe566;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -138,132 +163,149 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </head>
 <body>
 
-<div id="loading" class="hide">Portaldan veriler alınıyor…</div>
+<div id="loading" class="hide" data-i18n="loading">Portaldan veriler alınıyor…</div>
 
 <div id="updBar" class="hide">
-<b>Güncelleme var</b>
+<b data-i18n="updateTitle">Güncelleme var</b>
 <span id="updText">Sizin: — · Güncel: —</span>
-<button class="primary" type="button" id="updGo">Güncelle</button>
+<button class="primary" type="button" id="updGo" data-i18n="updateGo">Güncelle</button>
 </div>
 
 <div id="login">
 <form id="lf" autocomplete="on">
 <h1>Citygate P111</h1>
-<p>Club Miracle mülk sahibi hesabınla giriş yap.</p>
-<label>Kullanıcı adı<input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
-<label>Şifre<input id="p" name="password" type="password" autocomplete="current-password" required></label>
-<label class="chk"><input id="rem" type="checkbox">Bu telefonda beni hatırla</label>
-<button class="primary" type="submit">Giriş yap</button>
+<p data-i18n="loginLead">Club Miracle mülk sahibi hesabınla giriş yap.</p>
+<label><span data-i18n="username">Kullanıcı adı</span><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
+<label><span data-i18n="password">Şifre</span><input id="p" name="password" type="password" autocomplete="current-password" required></label>
+<label class="chk"><input id="rem" type="checkbox"><span data-i18n="remember">Bu telefonda beni hatırla</span></label>
+<div class="langs" id="loginLangs">
+<button type="button" data-lang="tr" aria-pressed="true">Türkçe</button>
+<button type="button" data-lang="en" aria-pressed="false">English</button>
+<button type="button" data-lang="th" aria-pressed="false">ไทย</button>
+</div>
+<button class="primary" type="submit" data-i18n="login">Giriş yap</button>
 <div class="err" id="lerr"></div>
-<p class="hint" style="color:#cfe4ec">Şifren yalnızca Club Miracle'a gönderilir; başka hiçbir sunucuya gitmez.</p>
+<p class="hint" style="color:#cfe4ec" data-i18n="passwordNote">Şifren yalnızca Club Miracle'a gönderilir; başka hiçbir sunucuya gitmez.</p>
 <p class="hint" id="loginVer" style="color:#cfe4ec"></p>
 </form>
 </div>
 
 <div id="app" class="hide">
 <header class="hero"><div class="in">
-<div class="top"><small>Phuket · Club Miracle</small><div class="btns"><button id="refresh">↻ Yenile</button><button id="logout">Çıkış</button></div></div>
+<div class="top"><small>Phuket · Club Miracle</small><div class="btns"><button id="refresh" data-i18n="refresh">↻ Yenile</button></div></div>
+<p class="hint" id="topVer" style="color:#d5e6ec;margin:6px 0 0"></p>
 <h1>Citygate P111</h1>
-<div class="lbl" id="curLbl">Bu ay sana kalan</div>
+<div class="lbl" id="curLbl">Bu ay · sana kalan</div>
 <div class="big" id="curNet">—</div>
-<div class="conv" id="curConv"></div>
 <div class="occ"><i id="occBar"></i></div>
 <div class="kpis">
-<div><b id="kNights">—</b><span>gece dolu</span></div>
-<div><b id="kOcc">—</b><span>doluluk</span></div>
-<div><b id="kRev">—</b><span>brüt ฿</span></div>
+<div><b id="kNights">—</b><span data-i18n="nightsFull">gece dolu</span></div>
+<div><b id="kOcc">—</b><span data-i18n="occupancy">doluluk</span></div>
+<div><b id="kRev">—</b><span data-i18n="gross">brüt ฿</span></div>
 </div>
 <div class="upd" id="upd"></div>
 <div class="bak hide" id="bak"></div>
 </div></header>
 
 <main>
-<section><h2>Takvim</h2>
-<div class="card">
+<section><h2 data-i18n="calendar">Takvim</h2>
+<div class="card" id="calCard">
 <div class="calnav"><button type="button" id="calPrev" aria-label="Önceki ay">‹</button><b id="calTitle">Takvim</b><button type="button" id="calNext" aria-label="Sonraki ay">›</button></div>
-<div class="cal" id="cal"></div>
-<div class="legend"><span><i class="booked"></i>Dolu</span><span><i class="turn"></i>Giriş / çıkış</span><span><i class="owner"></i>Sahip</span><span><i></i>Boş</span></div>
+<div class="months" id="months"></div>
+<div class="legend"><span><i class="booked"></i><span data-i18n="booked">Dolu</span></span><span><i class="turn"></i><span data-i18n="turn">Giriş / çıkış</span></span><span><i class="owner"></i><span data-i18n="owner">Sahip</span></span><span><i></i><span data-i18n="empty">Boş</span></span></div>
 <p class="hint dayinfo" id="dayInfo">Bir güne dokununca o günün durumu görünür.</p>
 </div>
 <div class="stays" id="stays" style="margin-top:10px"></div>
 </section>
 
-<section><h2>Önümüzdeki dönem</h2><div class="out" id="outlook"></div></section>
+<section><h2 data-i18n="upcoming">Önümüzdeki dönem</h2><div class="out" id="outlook"></div></section>
 
 <section>
-<h2>Rezervasyon geçmişi</h2>
-<p class="hint" style="margin-top:-4px">Yenilemede eklenen veya silinen konaklamalar telefonda yedeklenir. Çevrimdışıyken de görünür.</p>
+<details class="fold" id="histFold">
+<summary data-i18n="history">Rezervasyon geçmişi</summary>
+<p class="hint" data-i18n="historyHint">Yenilemede görülen değişiklikler. Başlığa basınca liste aşağı açılır. Değişiklik günü vurgulanır.</p>
 <div class="hist" id="hist"></div>
+</details>
 </section>
 
 <section>
 <h2 id="yrTitle">Yıl özeti</h2>
 <div class="ytabs" id="ytabs"></div>
 <div class="yr">
-<div class="acc"><b id="yNet">—</b><span>net (tahmini, sana kalan)</span></div>
-<div><b id="yRev">—</b><span>brüt kira</span></div>
-<div><b id="yFee">—</b><span>yönetim payı</span></div>
-<div><b id="yAdr">—</b><span>ort. gecelik ฿</span></div>
+<div class="acc"><b id="yNet">—</b><span data-i18n="netEstimate">net (tahmini, sana kalan)</span></div>
+<div><b id="yRev">—</b><span data-i18n="grossRent">brüt kira</span></div>
+<div><b id="yFee">—</b><span data-i18n="mgmtShare">yönetim payı</span></div>
+<div><b id="yAdr">—</b><span data-i18n="avgNight">ort. gecelik ฿</span></div>
+<p class="hint" id="yearEmpty"></p>
+<p class="hint" id="yearEntered"></p>
 </div>
 </section>
 
-<section><h2>Aylık brüt kira</h2><div class="card"><div class="bars" id="bars"></div></div></section>
+<section><h2 data-i18n="monthlyGross">Aylık brüt kira</h2><div class="card"><div class="bars" id="bars"></div></div></section>
 
 <section>
-<h2>P110 ekstre gelirleri</h2>
-<p class="hint" id="ledNote" style="margin-top:-4px">Citygate Kamala P110 için 2026 Rental Details ekstreleri. Portal tahmini değil, ekstre netidir.</p>
+<h2 data-i18n="ledgerTitle">P110 ekstre gelirleri</h2>
+<p class="hint" id="ledNote" style="margin-top:-4px">Citygate Kamala P110 ekstreleri. Portal tahmini değil, ekstre netidir.</p>
 <div class="yr" id="ledSum"></div>
 <div class="card" style="margin-top:10px"><div class="bars" id="ledBars"></div></div>
 <div class="led" id="ledMonths" style="margin-top:10px"></div>
 <div class="card" id="ledEdit" style="margin-top:10px">
-<p class="hint" style="margin-top:0">Yeni ekstre gelince ayı seçip sarı hücreleri gir. Temizlik, elektrik, su, yönetim payı ve stopaj kendiliğinden hesaplanır.</p>
+<p class="hint" style="margin-top:0" data-i18n="ledgerHelp">Yeni ekstre gelince ayı seçip rakamları gir. Temizlik, elektrik, su, yönetim payı ve stopaj kendiliğinden hesaplanır.</p>
 <div class="set">
-<label>Ay<select id="ledMonth"></select></label>
-<label>Gece<input id="ledNights" type="number" inputmode="numeric" min="0"></label>
-<label>Oda geliri ฿<input id="ledRoom" type="number" inputmode="decimal" step="0.01"></label>
-<label>Elektrik birim<input id="ledElec" type="number" inputmode="decimal" step="0.1"></label>
-<label>Su birim<input id="ledWater" type="number" inputmode="decimal" step="0.1"></label>
-<label>Ekstre neti ฿<input id="ledStmt" type="number" inputmode="decimal" step="0.01"></label>
+<label><span data-i18n="month">Ay</span><select id="ledMonth"></select></label>
+<label><span data-i18n="nights">Gece</span><input id="ledNights" type="number" inputmode="numeric" min="0"></label>
+<label><span data-i18n="room">Oda geliri ฿</span><input id="ledRoom" type="number" inputmode="decimal" step="0.01"></label>
+<label><span data-i18n="elec">Elektrik birim</span><input id="ledElec" type="number" inputmode="decimal" step="0.1"></label>
+<label><span data-i18n="water">Su birim</span><input id="ledWater" type="number" inputmode="decimal" step="0.1"></label>
+<label><span data-i18n="stmtNet">Ekstre neti ฿</span><input id="ledStmt" type="number" inputmode="decimal" step="0.01"></label>
 </div>
 <div style="display:flex;gap:8px;margin-top:12px">
-<button class="primary" type="button" id="ledSave">Ayı kaydet</button>
-<button class="ghost" type="button" id="ledClear">Ayı temizle</button>
+<button class="primary" type="button" id="ledSave" data-i18n="saveMonth">Ayı kaydet</button>
+<button class="ghost" type="button" id="ledClear" data-i18n="clearMonth">Ayı temizle</button>
 </div>
 <p class="hint" id="ledMsg"></p>
 </div>
 </section>
 
 <section>
-<h2>Ödeme raporları</h2>
+<h2 data-i18n="payouts">Ödeme raporları</h2>
 <p class="hint" id="payMonths" style="margin-top:-4px"></p>
 <div class="yr" id="paySum" style="margin-bottom:10px"></div>
 <div class="pay" id="pay"></div>
 </section>
 
 <section>
-<h2>Kur</h2>
+<h2 data-i18n="settings">Ayarlar</h2>
 <div class="card">
-<div class="set">
-<label>1 ฿ = ? ₺<input id="rTry" type="number" step="0.0001" inputmode="decimal"></label>
-<label>1 ฿ = ? $<input id="rUsd" type="number" step="0.0001" inputmode="decimal"></label>
+<p class="hint" style="margin-top:0" data-i18n="language">Dil</p>
+<div class="langs" id="langs">
+<button type="button" class="ghost" data-lang="tr" aria-pressed="true">Türkçe</button>
+<button type="button" class="ghost" data-lang="en" aria-pressed="false">English</button>
+<button type="button" class="ghost" data-lang="th" aria-pressed="false">ไทย</button>
 </div>
-<p class="hint">Kurları girince tüm tutarların ₺ ve $ karşılığı görünür. Kaydetmek için kutudan çıkman yeter.</p>
+<details class="fold" style="margin-top:12px">
+<summary data-i18n="help">Yardım</summary>
+<p class="helpbody" id="helpBody"></p>
+<p><a href="help.html" id="helpLink">Yardım dosyası</a></p>
+</details>
+<details class="fold" style="margin-top:12px">
+<summary data-i18n="support">Destek</summary>
+<p class="hint" data-i18n="supportHint">Bir bölüm boş ya da yanlış görünürse teknik bilgiyi kopyala. Şifren dahil değildir.</p>
+<button class="ghost" id="diag" data-i18n="copyDiag">Tanı bilgisini kopyala</button>
+<div class="hint" id="diagMsg"></div>
+<textarea id="diagOut" class="hide" readonly></textarea>
+</details>
+<p class="hint" id="appVer" style="margin-top:12px"></p>
+<button class="ghost" type="button" id="logout" data-i18n="logout" style="width:100%;margin-top:8px">Çıkış</button>
 </div>
 </section>
 
-<section><h2>Destek</h2><div class="card">
-<p class="hint" style="margin-top:0">Bir bölüm boş ya da yanlış görünürse bu düğmeyle teknik bilgiyi kopyalayıp Claude'a gönder. Şifren dahil değildir.</p>
-<button class="ghost" id="diag">Tanı bilgisini kopyala</button>
-<div class="hint" id="diagMsg"></div>
-<textarea id="diagOut" class="hide" readonly></textarea>
-</div></section>
-
-<section><a class="ghost" style="display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600;color:var(--ink)" href="https://clubmiracle.asia/VM/Owner">Portalı tarayıcıda aç ↗</a></section>
-<p class="hint" id="appVer"></p>
+<section><a class="ghost" id="portalLink" style="display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600;color:var(--ink)" href="https://clubmiracle.asia/VM/Owner">Portalı tarayıcıda aç ↗</a></section>
 <p class="hint" id="note"></p>
 </main>
 </div>
 
+<script src="i18n.js"></script>
 <script src="backup.js"></script>
 <script src="parse.js"></script>
 <script src="ledger.js"></script>

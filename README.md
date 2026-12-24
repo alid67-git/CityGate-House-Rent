@@ -7,7 +7,9 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 - Rezervasyon takvimi: ay görünümü, giriş/çıkış günleri, sahip kullanımı.
 - Rental Payouts sayfasından: aylık ödeme raporları ve PDF.
 - P110 için 2026 ekstre gelirleri: Ocak–Temmuz dosyadan, sonraki aylar uygulamadan girilir.
-- ₺ / $ karşılıkları için kur elle girilir.
+- Takvimde bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının altında net, takvimin altında dolu gün, doluluk ve brüt kira yazar.
+- Rezervasyon geçmişi aşağı açılır; değişikliğin yapıldığı gün vurgulanır.
+- Ayarlar’dan Türkçe, English veya ไทย seçilir. Yardım, destek ve sürüm ayarlardadır. Yardım dosyası `www/help.html` içindedir.
 
 ## Kurulum
 

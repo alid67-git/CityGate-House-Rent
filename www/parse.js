@@ -625,11 +625,15 @@
   }
 
   // Groups day entries into stays: a stay runs from a check-in day up to (not including) its check-out day.
+  // A missing calendar day ends the stay, so a gap between months cannot join two bookings.
   function staysFrom(dayList) {
     const stays = [];
     let cur = null;
+    let prevDate = '';
     const close = (end) => { if (cur) { cur.checkout = end; stays.push(cur); cur = null; } };
     dayList.forEach((x, i) => {
+      if (prevDate && addDays(prevDate, 1) !== x.date && cur) close(addDays(prevDate, 1));
+      prevDate = x.date;
       const s = String(x.status || '').toLowerCase();
       const isIn = /check\s*-?\s*in/.test(s), isOut = /check\s*-?\s*out/.test(s);
       if (isOut) close(x.date);

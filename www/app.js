@@ -1,10 +1,13 @@
 (function () {
   const BASE = 'https://clubmiracle.asia';
-  const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-  const AYU = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const EN = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
   const $ = id => document.getElementById(id);
-  const fmt = n => Math.round(n || 0).toLocaleString('tr-TR');
+  let lang = 'tr';
+  const t = key => I18N.t(lang, key);
+  const AY = () => I18N.months(lang);
+  const AYU = () => I18N.monthsLong(lang);
+  const loc = () => I18N.locale(lang);
+  const fmt = n => Math.round(n || 0).toLocaleString(loc());
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const RELEASES = 'https://api.github.com/repos/alid67-git/CityGate-House-Rent/releases/latest';
@@ -28,7 +31,7 @@
     }
   };
 
-  let data = null, rates = { tryPerThb: 0, usdPerThb: 0 }, selYear = null, creds = null;
+  let data = null, selYear = null, creds = null;
   let ledger = LEDGER.seedLedger(), cal = null, selDay = null, openLed = null;
   let history = [], pdfSaved = {}, backupMeta = null, syncing = false;
 
@@ -44,13 +47,13 @@
     el.classList.remove('hide');
   }
   function backupText(offline) {
-    const when = backupMeta && backupMeta.savedAt ? new Date(backupMeta.savedAt).toLocaleString('tr-TR') : '';
+    const when = backupMeta && backupMeta.savedAt ? new Date(backupMeta.savedAt).toLocaleString(loc()) : '';
     const months = (backupMeta && backupMeta.payoutMonths || []).join(', ');
     const bits = [];
-    bits.push(offline ? 'Çevrimdışı: telefondaki yedek gösteriliyor.' : 'Telefondaki yedek hazır.');
-    if (when) bits.push('Son kayıt: ' + when + '.');
-    if (months) bits.push('Kayıtlı rapor ayları: ' + months + '.');
-    if (syncing) bits.push('Güncelleniyor…');
+    bits.push(offline ? t('backupOffline') : t('backupReady'));
+    if (when) bits.push(t('backupWhen') + ': ' + when + '.');
+    if (months) bits.push(t('backupMonths') + ': ' + months + '.');
+    if (syncing) bits.push(t('updating'));
     return bits.join(' ');
   }
   async function saveBackup(next) {
@@ -62,7 +65,7 @@
   }
   const pad = n => String(n).padStart(2, '0');
   const isoOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
-  const fmt2 = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt2 = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // ---- portal access (native HTTP through CapacitorHttp, so no CORS) ----
   async function get(path) {
@@ -263,13 +266,13 @@
       await store.set('history', JSON.stringify(history));
       for (const ev of events) {
         const s = ev.stay || {};
-        if (ev.type === 'new') await notify('Yeni rezervasyon', `${trDate(s.checkin)} giriş · ${s.nights} gece · ฿${fmt(s.total)}`);
-        if (ev.type === 'removed') await notify('Silinen rezervasyon', `${trDate(s.checkin)}${s.checkout ? ' → ' + trDate(s.checkout) : ''} · ${s.nights} gece · ฿${fmt(s.total)}`);
+        if (ev.type === 'new') await notify(t('newStayNotice'), `${trDate(s.checkin)} ${t('checkinWord')} · ${s.nights} ${t('nightsWord')} · ฿${fmt(s.total)}`);
+        if (ev.type === 'removed') await notify(t('removedStayNotice'), `${trDate(s.checkin)}${s.checkout ? ' → ' + trDate(s.checkout) : ''} · ${s.nights} ${t('nightsWord')} · ฿${fmt(s.total)}`);
       }
     }
     const oldPay = new Set((prev.payouts || []).map(p => p.document + p.start));
     if (prev.payouts) for (const p of next.payouts || []) {
-      if (!oldPay.has(p.document + p.start)) await notify('Yeni ödeme raporu', `${p.document || p.start} · ฿${p.payment}`);
+      if (!oldPay.has(p.document + p.start)) await notify(t('newPayoutNotice'), `${p.document || p.start} · ฿${p.payment}`);
     }
   }
 
@@ -280,7 +283,7 @@
     try {
       const uri = await P.Filesystem.getUri({ path: 'reports/' + key + '.pdf', directory: 'DATA' });
       if (P.FileOpener) await P.FileOpener.open({ filePath: uri.uri, contentType: 'application/pdf' });
-      else if (P.Share) await P.Share.share({ title: 'Ödeme raporu', url: uri.uri });
+      else if (P.Share) await P.Share.share({ title: t('payoutReport'), url: uri.uri });
       return true;
     } catch (e) { return false; }
   }
@@ -338,17 +341,35 @@
   }
 
   // ---- UI ----
-  const conv = thb => {
-    const a = [];
-    if (rates.tryPerThb > 0) a.push('≈ ' + fmt(thb * rates.tryPerThb) + ' ₺');
-    if (rates.usdPerThb > 0) a.push('$' + fmt(thb * rates.usdPerThb));
-    return a.join(' · ');
-  };
-  const trDate = iso => { const [y, m, d] = iso.split('-').map(Number); return d + ' ' + AY[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : ''); };
+  const trDate = iso => { const [y, m, d] = String(iso || '').split('-').map(Number); return d + ' ' + AY()[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : ''); };
   const monthLabel = l => {
     const m = /^([A-Za-z]{3})-(\d{2})$/.exec(l);
-    return m && EN[m[1]] != null ? AYU[EN[m[1]]] + ' 20' + m[2] : (l === 'Till Year End' ? 'Yıl sonuna kadar' : l);
+    return m && EN[m[1]] != null ? AYU()[EN[m[1]]] + ' 20' + m[2] : (l === 'Till Year End' ? t('tillYearEnd') : l);
   };
+  function applyI18n() {
+    document.documentElement.lang = lang === 'th' ? 'th' : lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+    if ($('helpBody')) $('helpBody').textContent = t('helpBody');
+    if ($('portalLink')) $('portalLink').textContent = t('openPortal');
+    if ($('helpLink')) $('helpLink').textContent = t('help');
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'));
+  }
+  function outlookFor(y, m) {
+    const want = Object.keys(EN).find(k => EN[k] === m - 1);
+    const yy = String(y).slice(2);
+    return ((data && data.outlook) || []).find(x => x.label === want + '-' + yy) || null;
+  }
+  function yearMonths(year) {
+    const yr = ((data && data.revenue) || {})[year] || { months: [], year: 0 };
+    const months = Array.from({ length: 12 }, (_, i) => Number((yr.months || [])[i]) || 0);
+    ((data && data.outlook) || []).forEach(o => {
+      const m = /^([A-Za-z]{3})-(\d{2})$/.exec(o.label || '');
+      if (!m || EN[m[1]] == null) return;
+      if (String(2000 + Number(m[2])) === String(year) && !months[EN[m[1]]] && o.revenue) months[EN[m[1]]] = o.revenue;
+    });
+    const sum = months.reduce((s, v) => s + v, 0);
+    return { months, year: yr.year || sum };
+  }
 
   function show(which) {
     $('login').classList.toggle('hide', which !== 'login');
@@ -361,63 +382,74 @@
     const o = data.outlook || [];
     const cur = o[0] || { label: '', nights: 0, occupancy: 0, revenue: 0, net: 0 };
     const share = cur.revenue > 0 && cur.net > 0 ? cur.net / cur.revenue : 0.7;
-    $('curLbl').textContent = (monthLabel(cur.label) || 'Bu ay') + ' · sana kalan';
+    $('curLbl').textContent = (monthLabel(cur.label) || t('thisMonth')) + ' · ' + t('netLeft');
     $('curNet').textContent = '฿ ' + fmt(cur.net);
-    $('curConv').textContent = conv(cur.net);
     $('kNights').textContent = cur.nights;
     $('kOcc').textContent = '%' + Math.round(cur.occupancy);
     $('kRev').textContent = fmt(cur.revenue);
     $('occBar').style.width = Math.min(100, cur.occupancy) + '%';
-    $('upd').textContent = 'Son güncelleme: ' + new Date(data.fetchedAt).toLocaleString('tr-TR') + (data.property ? ' · ' + data.property : '');
+    $('upd').textContent = t('updated') + ': ' + new Date(data.fetchedAt).toLocaleString(loc()) + (data.property ? ' · ' + data.property : '');
 
     $('outlook').innerHTML = o.slice(1).map(x =>
-      `<div><h3>${esc(monthLabel(x.label))}</h3><b>฿ ${fmt(x.net)}</b><span>${x.nights} gece · %${Math.round(x.occupancy)}</span><span>brüt ฿${fmt(x.revenue)}</span><span>${esc(conv(x.net))}</span></div>`
-    ).join('') || '<p class="hint">Veri yok.</p>';
+      `<div><h3>${esc(monthLabel(x.label))}</h3><b>฿ ${fmt(x.net)}</b><span>${x.nights} ${esc(t('nightsWord'))} · %${Math.round(x.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(x.revenue)}</span></div>`
+    ).join('') || `<p class="hint">${esc(t('noData'))}</p>`;
 
-    const years = Object.keys(data.revenue || {}).sort().reverse();
+    const years = Object.keys(data.revenue || {});
+    ['2024', '2025', '2026', String(new Date().getFullYear())].forEach(y => { if (!years.includes(y)) years.push(y); });
+    years.sort().reverse();
     const now = new Date();
     if (!selYear || !years.includes(selYear)) selYear = years.includes(String(now.getFullYear())) ? String(now.getFullYear()) : years[0];
     $('ytabs').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === selYear}">${esc(y)}</button>`).join('');
-    const yr = (data.revenue || {})[selYear] || { months: [], year: 0 };
+    const yr = yearMonths(selYear);
     const rev = yr.year || yr.months.reduce((s, v) => s + v, 0);
     const net = rev * share;
     const adr = ((data.adr || {})[selYear] || {}).year || 0;
-    $('yrTitle').textContent = (selYear || '') + ' özeti';
+    $('yrTitle').textContent = (selYear || '') + ' ' + t('yearSummary');
     $('yNet').textContent = '฿ ' + fmt(net);
     $('yRev').textContent = '฿ ' + fmt(rev);
     $('yFee').textContent = '฿ ' + fmt(rev - net) + ' (%' + Math.round((1 - share) * 100) + ')';
     $('yAdr').textContent = adr ? fmt(adr) : '—';
+    if ($('yearEmpty')) $('yearEmpty').textContent = rev ? '' : t('noYearData');
+    if ($('yearEntered')) {
+      if (selYear === '2026') {
+        const led = LEDGER.summarize(ledger);
+        $('yearEntered').textContent = t('enteredSummary') + ': ' + t('enteredNet') + ' ฿' + fmt2(led.received) + ' · ' + t('roomIncome') + ' ฿' + fmt2(led.room);
+      } else {
+        $('yearEntered').textContent = t('noEnteredYear');
+      }
+    }
 
     const mx = Math.max(1, ...yr.months);
     $('bars').innerHTML = yr.months.map((v, i) =>
-      `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">฿${fmt(v)}</span></div>`
-    ).join('') || '<p class="hint">Veri yok.</p>';
+      `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY()[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">฿${fmt(v)}</span></div>`
+    ).join('') || `<p class="hint">${esc(t('noData'))}</p>`;
 
     renderPayouts();
     renderCalendar();
     renderLedger();
     renderHistory();
+    applyI18n();
     showBackup(backupText(deviceOffline()), deviceOffline());
 
-    $('rTry').value = rates.tryPerThb || '';
-    $('rUsd').value = rates.usdPerThb || '';
-    $('note').textContent = 'Yıllık net, bu ayki brüt/net oranından (%' + Math.round(share * 100) + ') hesaplanan tahmindir; kesin tutarlar ödeme raporlarındadır.';
+    $('note').textContent = t('yearNote');
   }
 
   function renderHistory() {
     const box = $('hist');
     if (!box) return;
     if (!history.length) {
-      box.innerHTML = '<p class="hint">Henüz yedeklenmiş değişiklik yok. Çevrimiçi yenilemeden sonra yeni veya silinen rezervasyonlar burada kalır.</p>';
+      box.innerHTML = `<p class="hint">${esc(t('historyEmpty'))}</p>`;
       return;
     }
     box.innerHTML = history.map(ev => {
       const s = ev.stay || {};
-      const title = ev.type === 'removed' ? 'Silinen rezervasyon' : (ev.type === 'changed' ? 'Değişen rezervasyon' : 'Yeni rezervasyon');
+      const title = ev.type === 'removed' ? t('histRemoved') : (ev.type === 'changed' ? t('histChanged') : t('histNew'));
       const range = trDate(s.checkin) + (s.checkout ? ' → ' + trDate(s.checkout) : '');
-      const before = ev.before ? `Önce: ${trDate(ev.before.checkin)}${ev.before.checkout ? ' → ' + trDate(ev.before.checkout) : ''} · ${ev.before.nights} gece · ฿${fmt(ev.before.total)}` : '';
-      const when = new Date(ev.at || Date.now()).toLocaleString('tr-TR');
-      return `<article class="${esc(ev.type)}"><b>${esc(title)}</b><span>${esc(range)} · ${s.nights || 0} gece · ฿${fmt(s.total || 0)}</span>${before ? `<span>${esc(before)}</span>` : ''}<span>${esc(when)}</span></article>`;
+      const before = ev.before ? `${t('before')}: ${trDate(ev.before.checkin)}${ev.before.checkout ? ' → ' + trDate(ev.before.checkout) : ''} · ${ev.before.nights} ${t('nightsWord')} · ฿${fmt(ev.before.total)}` : '';
+      const at = new Date(ev.at || Date.now());
+      const day = at.toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
+      const clock = at.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+      return `<article class="${esc(ev.type)}"><span class="when">${esc(day)}</span><b>${esc(title)}</b><span>${esc(range)} · ${s.nights || 0} ${esc(t('nightsWord'))} · ฿${fmt(s.total || 0)}</span>${before ? `<span>${esc(before)}</span>` : ''}<span>${esc(clock)}</span></article>`;
     }).join('');
   }
 
@@ -427,9 +459,9 @@
         render();
         show('app');
         showBackup(backupText(true), true);
-        $('note').textContent = 'İnternet yok. Telefondaki yedek gösteriliyor.';
+        $('note').textContent = t('offlineBackup');
       } else {
-        $('note').textContent = 'İnternet yok ve telefonda yedek yok. İlk kez çevrimiçi açıp verileri kaydet.';
+        $('note').textContent = t('offlineNeedFirst');
       }
       return;
     }
@@ -452,17 +484,17 @@
       if ((e.message === 'SESSION' || e.message === 'LOGIN') && data) {
         render();
         show('app');
-        showBackup(backupText(true) + ' Oturum yenilenemedi; çevrimiçi olunca tekrar giriş gerekir.', true);
+        showBackup(backupText(true) + ' ' + t('sessionKept'), true);
       } else if (e.message === 'SESSION' || e.message === 'LOGIN') {
         show('login');
-        $('lerr').textContent = e.message === 'LOGIN' ? 'Giriş başarısız. Kullanıcı adı veya şifreyi kontrol et.' : 'Oturum süresi doldu, tekrar giriş yap.';
+        $('lerr').textContent = e.message === 'LOGIN' ? t('loginFail') : t('sessionExpired');
       } else if (data) {
         render();
         show('app');
         showBackup(backupText(true), true);
-        $('note').textContent = 'Portala ulaşılamadı (' + e.message + '). Telefondaki yedek gösteriliyor.';
+        $('note').textContent = t('portalFail') + ' (' + e.message + '). ' + t('offlineBackup');
       } else {
-        $('note').textContent = 'Portala ulaşılamadı (' + e.message + ').';
+        $('note').textContent = t('portalFail') + ' (' + e.message + ').';
       }
     } finally { busy(false); }
   }
@@ -470,12 +502,12 @@
   $('lf').addEventListener('submit', async e => {
     e.preventDefault();
     $('lerr').textContent = '';
-    if (!isNative) { $('lerr').textContent = 'Bu uygulama telefona kurulu sürümde çalışır (tarayıcı portala bağlanamaz).'; return; }
+    if (!isNative) { $('lerr').textContent = t('browserOnly'); return; }
     const u = $('u').value.trim(), p = $('p').value;
     busy(true);
     try {
       const ok = await login(u, p);
-      if (!ok) { $('lerr').textContent = 'Giriş başarısız. Kullanıcı adı veya şifreyi kontrol et.'; return; }
+      if (!ok) { $('lerr').textContent = t('loginFail'); return; }
       creds = { u, p };
       await store.set('user', u);
       if ($('rem').checked) await store.set('pass', p); else await store.del('pass');
@@ -483,7 +515,7 @@
       if (LN) { try { await LN.requestPermissions(); } catch (e) {} }
       await refresh();
     } catch (err) {
-      $('lerr').textContent = 'Bağlantı hatası: ' + err.message;
+      $('lerr').textContent = t('connError') + ': ' + err.message;
     } finally { busy(false); }
   });
 
@@ -507,22 +539,22 @@
     const months = BACKUP.payoutMonths(data.payouts);
     if ($('payMonths')) {
       $('payMonths').textContent = months.length
-        ? 'Yedekteki rapor dönemleri: ' + months.join(', ') + (deviceOffline() ? ' · çevrimdışı' : '')
-        : (data.payouts && data.payouts.length ? '' : 'Yedekte ödeme raporu yok.');
+        ? t('savedMonths') + ': ' + months.join(', ') + (deviceOffline() ? ' · ' + t('offline') : '')
+        : (data.payouts && data.payouts.length ? '' : t('noPayoutBackup'));
     }
     $('paySum').innerHTML = rows.length
-      ? `<div class="acc"><b>฿ ${fmt2(total)}</b><span>${rows.length} rapor toplamı</span></div><div><b>${rows.length}</b><span>ödeme raporu</span></div>`
+      ? `<div class="acc"><b>฿ ${fmt2(total)}</b><span>${rows.length} ${esc(t('payoutTotal'))}</span></div><div><b>${rows.length}</b><span>${esc(t('payoutCount'))}</span></div>`
       : '';
     $('pay').innerHTML = rows.map(({ p, i }) => {
       const period = [showDate(p.start), showDate(p.end)].filter(Boolean).join(' – ');
-      const title = p.document || period || 'Ödeme raporu';
+      const title = p.document || period || t('payoutReport');
       const key = BACKUP.pdfKey(p);
       const saved = !!pdfSaved[key];
       const pdfBtn = (p.links || []).length
-        ? `<button class="ghost pdf" data-pdf="${i}">${saved ? 'Kayıtlı PDF’i aç' : 'PDF raporu aç'}</button>`
-        : (saved ? `<button class="ghost pdf" data-pdf="${i}">Kayıtlı PDF’i aç</button>` : '');
-      return `<div><b>${esc(title)}</b><span class="r">฿ ${esc(p.amount ? fmt2(p.amount) : (p.payment || '—'))}</span><span>${esc(period || 'Dönem yok')}${p.property ? ' · ' + esc(p.property) : ''}${saved ? ' · telefonda' : ''}</span><span style="text-align:end">${esc(p.sent ? 'Gönderim ' + showDate(p.sent) : '')}</span>${pdfBtn}</div>`;
-    }).join('') || '<p class="hint">Ödeme raporu yedekte yok. Çevrimiçiyken Yenile’ye bas; gelen raporlar telefona kaydedilir.</p>';
+        ? `<button class="ghost pdf" data-pdf="${i}">${saved ? t('savedPdf') : t('openPdf')}</button>`
+        : (saved ? `<button class="ghost pdf" data-pdf="${i}">${t('savedPdf')}</button>` : '');
+      return `<div><b>${esc(title)}</b><span class="r">฿ ${esc(p.amount ? fmt2(p.amount) : (p.payment || '—'))}</span><span>${esc(period || t('noPeriod'))}${p.property ? ' · ' + esc(p.property) : ''}${saved ? ' · ' + esc(t('savedOnPhone')) : ''}</span><span style="text-align:end">${esc(p.sent ? t('sent') + ' ' + showDate(p.sent) : '')}</span>${pdfBtn}</div>`;
+    }).join('') || `<p class="hint">${esc(t('noPayout'))}</p>`;
   }
 
   function dayClass(status) {
@@ -535,66 +567,90 @@
   function dayMark(status) {
     const s = String(status || '').toLowerCase();
     const inn = /check\s*-?\s*in/.test(s), out = /check\s*-?\s*out/.test(s);
-    if (inn && out) return 'G/Ç';
-    if (inn) return 'Giriş';
-    if (out) return 'Çıkış';
+    if (inn && out) return t('markBoth');
+    if (inn) return t('markIn');
+    if (out) return t('markOut');
     return '';
   }
   function statusText(status) {
     const s = String(status || '').toLowerCase();
-    if (!s) return 'Boş';
-    if (/owner/.test(s) && /check\s*-?\s*in/.test(s) && /check\s*-?\s*out/.test(s)) return 'Sahip çıkışı ve girişi';
-    if (/owner/.test(s) && /check\s*-?\s*in/.test(s)) return 'Sahip girişi';
-    if (/owner/.test(s) && /check\s*-?\s*out/.test(s)) return 'Sahip çıkışı';
-    if (/owner/.test(s)) return 'Sahip kullanımı';
-    if (/check\s*-?\s*in/.test(s) && /check\s*-?\s*out/.test(s)) return 'Çıkış ve giriş';
-    if (/check\s*-?\s*in/.test(s)) return 'Giriş günü';
-    if (/check\s*-?\s*out/.test(s)) return 'Çıkış günü';
-    return 'Dolu';
+    if (!s) return t('emptyDay');
+    if (/owner/.test(s) && /check\s*-?\s*in/.test(s) && /check\s*-?\s*out/.test(s)) return t('ownerBoth');
+    if (/owner/.test(s) && /check\s*-?\s*in/.test(s)) return t('ownerIn');
+    if (/owner/.test(s) && /check\s*-?\s*out/.test(s)) return t('ownerOut');
+    if (/owner/.test(s)) return t('ownerDay');
+    if (/check\s*-?\s*in/.test(s) && /check\s*-?\s*out/.test(s)) return t('bothDay');
+    if (/check\s*-?\s*in/.test(s)) return t('checkinDay');
+    if (/check\s*-?\s*out/.test(s)) return t('checkoutDay');
+    return t('bookedDay');
+  }
+
+  function monthGrid(y, m, map, tIso) {
+    const first = new Date(y, m - 1, 1);
+    const lead = (first.getDay() + 6) % 7;
+    const dim = new Date(y, m, 0).getDate();
+    const wd = I18N.weekdays(lang);
+    let html = wd.map(x => `<div class="wd">${x}</div>`).join('');
+    for (let i = 0; i < lead; i++) html += '<button type="button" class="mute" disabled></button>';
+    let known = 0, booked = 0, gross = 0;
+    for (let d = 1; d <= dim; d++) {
+      const iso = isoOf(y, m, d);
+      const info = map[iso];
+      if (info) known++;
+      if (info && info.status) booked++;
+      if (info && info.price && info.status) gross += info.price;
+      const cls = [info ? dayClass(info.status) : 'mute', info && info.price ? 'priced' : '', iso === tIso ? 'today' : '', iso === selDay ? 'sel' : ''].filter(Boolean).join(' ');
+      const mark = info ? dayMark(info.status) : '';
+      const price = info && info.price ? `<em class="px">${Math.round(info.price)}</em>` : '';
+      html += `<button type="button" class="${cls}" data-day="${iso}"><span class="dn">${d}</span>${mark ? `<small>${mark}</small>` : ''}${price}</button>`;
+    }
+    return { html, known, booked, gross, dim };
   }
 
   function renderCalendar() {
     const today = new Date();
     const tIso = isoOf(today.getFullYear(), today.getMonth() + 1, today.getDate());
     if (!cal) cal = { y: today.getFullYear(), m: today.getMonth() + 1 };
-    $('calTitle').textContent = AYU[cal.m - 1] + ' ' + cal.y;
-    const first = new Date(cal.y, cal.m - 1, 1);
-    const lead = (first.getDay() + 6) % 7;
-    const dim = new Date(cal.y, cal.m, 0).getDate();
+    const last = new Date(cal.y, cal.m + 1, 1);
+    $('calTitle').textContent = AYU()[cal.m - 1] + ' ' + cal.y + ' – ' + AYU()[last.getMonth()] + ' ' + last.getFullYear();
     const map = {};
     (data.days || []).forEach(d => { map[d.date] = d; });
-    const wd = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
-    let html = wd.map(x => `<div class="wd">${x}</div>`).join('');
-    for (let i = 0; i < lead; i++) html += '<button type="button" class="mute" disabled></button>';
+    const cards = [];
     let known = 0, booked = 0;
-    for (let d = 1; d <= dim; d++) {
-      const iso = isoOf(cal.y, cal.m, d);
-      const info = map[iso];
-      if (info) known++;
-      if (info && info.status) booked++;
-      const cls = [info ? dayClass(info.status) : 'mute', info && info.price ? 'priced' : '', iso === tIso ? 'today' : '', iso === selDay ? 'sel' : ''].filter(Boolean).join(' ');
-      const mark = info ? dayMark(info.status) : '';
-      const price = info && info.price ? `<em class="px">฿${fmt(info.price)}</em>` : '';
-      html += `<button type="button" class="${cls}" data-day="${iso}"><span class="dn">${d}</span>${mark ? `<small>${mark}</small>` : ''}${price}</button>`;
+    for (let k = 0; k < 3; k++) {
+      const dt = new Date(cal.y, cal.m - 1 + k, 1);
+      const y = dt.getFullYear(), m = dt.getMonth() + 1;
+      const grid = monthGrid(y, m, map, tIso);
+      known += grid.known;
+      booked += grid.booked;
+      const look = outlookFor(y, m);
+      const nights = look ? look.nights : grid.booked;
+      const occ = look ? Math.round(look.occupancy) : (grid.dim ? Math.round(grid.booked / grid.dim * 100) : 0);
+      const gross = look ? look.revenue : grid.gross;
+      const share = (data.outlook || [])[0];
+      const ratio = share && share.revenue > 0 && share.net > 0 ? share.net / share.revenue : 0.7;
+      const net = look ? look.net : Math.round(gross * ratio);
+      cards.push(`<article class="month"><h3>${esc(AYU()[m - 1])} ${y}</h3><b class="net">฿ ${fmt(net)}<small>${esc(t('netWord'))} · ${esc(t('netLeft'))}</small></b><div class="cal">${grid.html}</div><div class="mstats"><div><b>${nights}</b><span>${esc(t('daysFull'))}</span></div><div><b>%${occ}</b><span>${esc(t('occupancy'))}</span></div><div><b>฿${fmt(gross)}</b><span>${esc(t('grossWord'))}</span></div></div></article>`);
     }
-    $('cal').innerHTML = html;
+    $('months').innerHTML = cards.join('');
     const picked = selDay && map[selDay];
     if (selDay) {
-      $('dayInfo').textContent = trDate(selDay) + ' · ' + (picked ? statusText(picked.status) + (picked.price ? ' · ฿' + fmt2(picked.price) : '') : 'Bu gün için takvim verisi yok.');
+      $('dayInfo').textContent = trDate(selDay) + ' · ' + (picked ? statusText(picked.status) + (picked.price ? ' · ฿' + fmt2(picked.price) : '') : t('noDayData'));
     } else if (!known) {
-      $('dayInfo').textContent = data.calendarOk === false ? 'Takvim okunamadı. Yenile’ye bas; sürerse tanı bilgisini gönder.' : 'Bu ay için takvim verisi yok. Önceki veya sonraki aya geçebilirsin.';
+      $('dayInfo').textContent = data.calendarOk === false ? t('calendarUnread') : t('noMonth');
     } else {
-      $('dayInfo').textContent = booked + ' gün dolu veya giriş/çıkış. Bir güne dokununca ayrıntısı görünür.';
+      $('dayInfo').textContent = booked + ' ' + t('dayBookedCount');
     }
 
     const monthStart = isoOf(cal.y, cal.m, 1);
-    const monthEnd = isoOf(cal.y, cal.m, dim);
+    const endDt = new Date(cal.y, cal.m + 2, 0);
+    const monthEnd = isoOf(endDt.getFullYear(), endDt.getMonth() + 1, endDt.getDate());
     const stays = (data.stays || []).filter(s => s.checkin <= monthEnd && (!s.checkout || s.checkout >= monthStart));
     $('stays').innerHTML = stays.map(s => {
       const nowStay = s.checkin <= tIso && (!s.checkout || s.checkout > tIso);
       const owner = s.kind === 'owner';
-      return `<div class="${nowStay ? 'now' : ''}"><b>${esc(trDate(s.checkin))} → ${s.checkout ? esc(trDate(s.checkout)) : 'devam ediyor'}</b><span class="r">${owner ? 'Sahip' : '฿ ' + fmt(s.total)}</span><span>${s.nights} gece${s.fromBefore ? ' · önceki aydan' : ''}${nowStay ? ' · şu an içeride' : ''}${owner ? ' · sahip' : ''}</span><span style="text-align:end">${!owner && s.nights ? '฿' + fmt(s.total / s.nights) + '/gece' : ''}</span></div>`;
-    }).join('') || `<p class="hint">${data.calendarOk === false ? 'Takvim okunamadı.' : 'Bu ayda rezervasyon görünmüyor.'}</p>`;
+      return `<div class="${nowStay ? 'now' : ''}"><b>${esc(trDate(s.checkin))} → ${s.checkout ? esc(trDate(s.checkout)) : esc(t('ongoing'))}</b><span class="r">${owner ? esc(t('owner')) : '฿ ' + fmt(s.total)}</span><span>${s.nights} ${esc(t('nightsWord'))}${s.fromBefore ? ' · ' + esc(t('fromBefore')) : ''}${nowStay ? ' · ' + esc(t('nowInside')) : ''}${owner ? ' · ' + esc(t('ownerStay')) : ''}</span><span style="text-align:end">${!owner && s.nights ? '฿' + fmt(s.total / s.nights) + '/' + esc(t('nightsWord')) : ''}</span></div>`;
+    }).join('') || `<p class="hint">${data.calendarOk === false ? esc(t('calendarUnreadShort')) : esc(t('noStay'))}</p>`;
   }
 
   function fillLedgerForm(index) {
@@ -610,26 +666,28 @@
   function renderLedger() {
     const sum = LEDGER.summarize(ledger);
     $('ledSum').innerHTML = `
-      <div class="acc"><b>฿ ${fmt2(sum.received)}</b><span>ele geçen net</span></div>
-      <div><b>฿ ${fmt2(sum.room)}</b><span>oda geliri · ${sum.filledCount} ay</span></div>
-      <div><b>฿ ${fmt2(sum.tax)}</b><span>stopaj, vergi kredisi</span></div>
-      <div><b>${sum.filledCount ? '%' + (sum.conversion * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : '—'}</b><span>brütten nete</span></div>`;
+      <div class="acc"><b>฿ ${fmt2(sum.received)}</b><span>${esc(t('received'))}</span></div>
+      <div><b>฿ ${fmt2(sum.room)}</b><span>${esc(t('roomIncome'))} · ${sum.filledCount}</span></div>
+      <div><b>฿ ${fmt2(sum.tax)}</b><span>${esc(t('taxCredit'))}</span></div>
+      <div><b>${sum.filledCount ? '%' + (sum.conversion * 100).toLocaleString(loc(), { maximumFractionDigits: 1 }) : '—'}</b><span>${esc(t('conversion'))}</span></div>`;
     const mx = Math.max(1, ...sum.months.map(m => m.filled ? m.received : 0));
     $('ledBars').innerHTML = sum.months.map(m =>
-      `<div class="bar"><span class="m">${AY[m.index]}</span><div class="t"><i style="width:${m.filled ? m.received / mx * 100 : 0}%"></i></div><span class="v">${m.filled ? '฿' + fmt(m.received) : '—'}</span></div>`
+      `<div class="bar"><span class="m">${AY()[m.index]}</span><div class="t"><i style="width:${m.filled ? m.received / mx * 100 : 0}%"></i></div><span class="v">${m.filled ? '฿' + fmt(m.received) : '—'}</span></div>`
     ).join('');
     $('ledMonths').innerHTML = sum.months.map(m => {
-      if (!m.filled) return `<article data-led="${m.index}"><b>${m.name}</b><span class="r">—</span><span>Ekstre henüz yok</span><span></span></article>`;
+      if (!m.filled) return `<article data-led="${m.index}"><b>${AYU()[m.index]}</b><span class="r">—</span><span>${esc(t('ledgerEmpty'))}</span><span></span></article>`;
       const diff = m.diff;
       const warn = diff != null && Math.abs(diff) >= 0.02;
-      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${m.name}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} gece · %${Math.round((m.occupancy || 0) * 100)} doluluk</span><span style="text-align:end">oda ฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail">Gider ฿${fmt2(m.expenses)} · Citygate ฿${fmt2(m.citygate)} · sahip payı ฿${fmt2(m.owner)} · stopaj ฿${fmt2(m.tax)} · hesaplanan net ฿${fmt2(m.net)}${m.statementNet != null ? ' · ekstre ฿' + fmt2(m.statementNet) : ''}${warn ? ' · <span class="miss">fark ฿' + fmt2(diff) + '</span>' : ''}<br>${esc(conv(m.received))}</div>` : ''}</article>`;
+      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${AYU()[m.index]}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} ${esc(t('nightsWord'))} · %${Math.round((m.occupancy || 0) * 100)} ${esc(t('occupancy'))}</span><span style="text-align:end">฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail">฿${fmt2(m.expenses)} · Citygate ฿${fmt2(m.citygate)} · ฿${fmt2(m.owner)} · ฿${fmt2(m.tax)} · ฿${fmt2(m.net)}${m.statementNet != null ? ' · ฿' + fmt2(m.statementNet) : ''}${warn ? ' · <span class="miss">฿' + fmt2(diff) + '</span>' : ''}</div>` : ''}</article>`;
     }).join('');
-    if (!$('ledMonth').options.length) {
-      $('ledMonth').innerHTML = LEDGER.AY.map((name, i) => `<option value="${i}">${name} 2026</option>`).join('');
+    const ledSel = $('ledMonth').value;
+    $('ledMonth').innerHTML = AYU().map((name, i) => `<option value="${i}">${name} 2026</option>`).join('');
+    if (ledSel !== '') $('ledMonth').value = ledSel;
+    else {
       const missing = sum.months.find(m => !m.filled);
       fillLedgerForm(missing ? missing.index : 0);
     }
-    $('ledNote').textContent = 'Citygate Kamala P110 · 2026 ekstreleri. Ocak–Temmuz dosyadan geldi. Ağustos–Aralık henüz boş; ekstre gelince aşağıdan gir.';
+    $('ledNote').textContent = t('ledgerNote');
   }
 
   async function saveLedgerMonth(clear) {
@@ -637,12 +695,12 @@
     const month = clear ? LEDGER.normalizeMonth(null) : LEDGER.normalizeMonth({
       nights: $('ledNights').value, room: $('ledRoom').value, elecUnits: $('ledElec').value, waterUnits: $('ledWater').value, statementNet: $('ledStmt').value
     });
-    if (!clear && month.room == null) { $('ledMsg').textContent = 'Oda gelirini gir.'; return; }
+    if (!clear && month.room == null) { $('ledMsg').textContent = t('needRoom'); return; }
     month.edited = true;
     ledger.months[index] = month;
     await store.set('ledger', JSON.stringify({ months: ledger.months.map(m => m && m.edited ? m : null) }));
     openLed = index;
-    $('ledMsg').textContent = clear ? LEDGER.AY[index] + ' temizlendi.' : LEDGER.AY[index] + ' kaydedildi.';
+    $('ledMsg').textContent = AYU()[index] + ' ' + (clear ? t('cleared') : t('saved'));
     renderLedger();
     fillLedgerForm(index);
   }
@@ -679,21 +737,23 @@
     if (data) {
       render();
       show('app');
-      showBackup('Çıkış yapıldı. Telefondaki yedek duruyor; güncellemek için tekrar giriş yap.', true);
+      showBackup(t('loggedOut'), true);
     } else show('login');
   };
-  const saveRates = async () => {
-    rates = { tryPerThb: +$('rTry').value || 0, usdPerThb: +$('rUsd').value || 0 };
-    await store.set('rates', JSON.stringify(rates));
-    render();
-  };
-  $('rTry').addEventListener('change', saveRates);
-  $('rUsd').addEventListener('change', saveRates);
+  document.querySelectorAll('[data-lang]').forEach(btn => {
+    btn.onclick = async () => {
+      lang = I18N.norm(btn.dataset.lang);
+      await store.set('lang', lang);
+      applyI18n();
+      if (data) render();
+      readLocalVersion();
+    };
+  });
 
   $('diag').onclick = async () => {
     const info = JSON.stringify({ v: 2, at: new Date().toISOString(), outlook: (data || {}).outlook, stays: ((data || {}).stays || []).length, days: ((data || {}).days || []).filter(d => d.status).length, payouts: ((data || {}).payouts || []).map(p => ({ doc: p.document, links: p.links })), diag }, null, 1);
-    try { await navigator.clipboard.writeText(info); $('diagMsg').textContent = 'Kopyalandı. Claude sohbetine yapıştır.'; }
-    catch (e) { $('diagOut').value = info; $('diagOut').classList.remove('hide'); $('diagMsg').textContent = 'Kutudaki metni seçip kopyala.'; }
+    try { await navigator.clipboard.writeText(info); $('diagMsg').textContent = t('copied'); }
+    catch (e) { $('diagOut').value = info; $('diagOut').classList.remove('hide'); $('diagMsg').textContent = t('copyManual'); }
   };
   async function readLocalVersion() {
     try {
@@ -710,8 +770,9 @@
         } catch (e) {}
       }
     }
-    if ($('appVer')) $('appVer').textContent = 'Sürüm ' + localVersion;
-    if ($('loginVer')) $('loginVer').textContent = 'Sürüm ' + localVersion;
+    if ($('appVer')) $('appVer').textContent = t('version') + ' ' + localVersion;
+    if ($('topVer')) $('topVer').textContent = t('version') + ' ' + localVersion;
+    if ($('loginVer')) $('loginVer').textContent = t('version') + ' ' + localVersion;
   }
 
   async function githubJson(url) {
@@ -829,7 +890,8 @@
 
   (async function boot() {
     checkUpdate();
-    try { rates = { ...rates, ...JSON.parse((await store.get('rates')) || '{}') }; } catch (e) {}
+    lang = I18N.norm(await store.get('lang'));
+    applyI18n();
     try { history = JSON.parse((await store.get('history')) || '[]') || []; } catch (e) { history = []; }
     try { pdfSaved = JSON.parse((await store.get('pdfSaved')) || '{}') || {}; } catch (e) { pdfSaved = {}; }
     try { backupMeta = JSON.parse((await store.get('backupMeta')) || 'null'); } catch (e) { backupMeta = null; }
@@ -843,7 +905,7 @@
     if (deviceOffline()) {
       if (!data) {
         show('login');
-        $('lerr').textContent = 'İnternet yok ve telefonda yedek yok. İlk kez çevrimiçi giriş yap.';
+        $('lerr').textContent = t('offlineNeedFirst');
       }
       return;
     }
