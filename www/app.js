@@ -50,8 +50,9 @@
     const when = backupMeta && backupMeta.savedAt ? new Date(backupMeta.savedAt).toLocaleString(loc()) : '';
     const months = (backupMeta && backupMeta.payoutMonths || []).join(', ');
     const bits = [];
-    bits.push(offline ? t('backupOffline') : t('backupReady'));
-    if (when) bits.push(t('backupWhen') + ': ' + when + '.');
+    if (offline) bits.push(t('backupOffline'));
+    if (when) bits.push(t('backupWhen') + ': ' + when);
+    else if (!offline) bits.push(t('backupReady'));
     if (months) bits.push(t('backupMonths') + ': ' + months + '.');
     if (syncing) bits.push(t('updating'));
     return bits.join(' ');
