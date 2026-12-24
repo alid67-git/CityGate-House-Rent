@@ -33,7 +33,8 @@ const TEXT = {
       ['Üç ay özeti', 'Üstteki büyük rakam bulunduğun ay ile sonraki iki ayın sana kalan netini toplar. Altındaki üç kutuda her ayın neti, dolu gecesi, doluluğu ve brüt kirası durur. Gece, doluluk ve brüt kutuları da bu üç ayın toplamıdır.'],
       ['Takvim', 'Bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında o ayın net kazancı yazar. Takvimin altında dolu gün, doluluk yüzdesi ve brüt kira durur. Bir güne dokununca o günün durumu açılır. Oklarla üçlü pencere kayar.'],
       ['Rezervasyon geçmişi', 'Liste kapalı durur. Başlığa basınca aşağı açılır. Yeni, değişen veya silinen kaydın yapıldığı gün üstte vurgulanır.'],
-      ['Yıl özeti', '2024, 2025 ve 2026 sekmeleri seçilen yılın toplam gelirini ve aylık kazancı gösterir. Ekstresi olan aylarda oda geliri ve ekstre neti kullanılır. P111 bölümü seçilen yılın ekstreleridir. 2024 için Haziran–Aralık, 2025 için Ocak–Aralık ekstreleri kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.'],
+      ['Yıl özeti', '2024, 2025 ve 2026 sekmeleri seçilen yılın toplam gelirini gösterir. Ekstresi olan aylarda oda geliri ve ekstre neti kullanılır. P111 bölümü seçilen yılın ekstreleridir. 2024 için Haziran–Aralık, 2025 için Ocak–Aralık ekstreleri kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.'],
+      ['Rapor', 'Yıllar yan yana karşılaştırılır. Aynı ay yıllar arasında yan yana durur. Tüm aylar alt alta sıralanır. Ortalama, yalnızca ekstresi olan aylardan hesaplanır. PDF raporu al aynı rakamları PDF yapar.'],
       ['Ödeme raporları', 'PDF raporu bu bölümden açılır. Bir kez açılan rapor telefona kaydolur ve internet yokken de açılır.'],
       ['Ayarlar', 'Dil Türkçe, English veya ไทย seçilir. Yardım, destek ve sürüm bilgisi ayarlardadır. Çıkış da ayarlardadır. Tanı bilgisi şifre içermez.']
     ]
@@ -44,7 +45,8 @@ const TEXT = {
       ['Three-month summary', 'The large figure at the top adds your net for this month and the next two months. The three boxes under it show each month’s net, booked nights, occupancy, and gross rent. The night, occupancy, and gross boxes are the totals for those three months.'],
       ['Calendar', 'This month, next month, and the month after sit side by side. Net earnings sit directly under the month name. Booked days, occupancy, and gross rent sit under the calendar. Tap a day for its status. The arrows move the three-month window.'],
       ['Booking history', 'The list stays closed. Tap the title to open it downward. The day a new, changed, or removed booking was recorded is highlighted at the top of the row.'],
-      ['Year summary', 'The 2024, 2025, and 2026 tabs show that year’s total income and monthly earnings. Months with a statement use room income and the statement net. The P111 section shows the selected year’s statements. June–December 2024 and January–December 2025 are already saved. Tap a month card once to open the details, and tap it again to close them.'],
+      ['Year summary', 'The 2024, 2025, and 2026 tabs show that year’s total income. Months with a statement use room income and the statement net. The P111 section shows the selected year’s statements. June–December 2024 and January–December 2025 are already saved. Tap a month card once to open the details, and tap it again to close them.'],
+      ['Report', 'Years are compared side by side. The same month sits side by side across years. Every month is listed in order. The average uses only months that have a statement. Get PDF report saves the same figures.'],
       ['Payment reports', 'Open the PDF from this section. A report opened once is saved on the phone and can be opened offline.'],
       ['Settings', 'Choose Türkçe, English, or ไทย. Help, support, and the version are in Settings. Sign out is also in Settings. Diagnostic details do not include the password.']
     ]
@@ -55,7 +57,8 @@ const TEXT = {
       ['สรุปสามเดือน', 'ตัวเลขใหญ่ด้านบนรวมยอดสุทธิของคุณของเดือนนี้กับอีกสองเดือนถัดไป กล่องสามกล่องด้านล่างแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของแต่ละเดือน กล่องคืน อัตราเข้าพัก และยอดรวมเป็นผลรวมของสามเดือนนั้น'],
       ['ปฏิทิน', 'เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน แตะวันเพื่อดูสถานะ ลูกศรเลื่อนหน้าต่างสามเดือน'],
       ['ประวัติการจอง', 'รายการปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง วันที่บันทึกการจองใหม่ การเปลี่ยน หรือการลบถูกเน้นไว้ด้านบนของแถว'],
-      ['สรุปปี', 'แท็บ 2024 2025 และ 2026 แสดงรายได้รวมและรายได้รายเดือนของปีที่เลือก เดือนที่มีใบแจ้งยอดใช้รายได้ห้องและยอดสุทธิของใบแจ้งยอด ส่วน P111 แสดงใบแจ้งยอดของปีที่เลือก บันทึกใบแจ้งยอดมิถุนายน–ธันวาคม 2024 และมกราคม–ธันวาคม 2025 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด'],
+      ['สรุปปี', 'แท็บ 2024 2025 และ 2026 แสดงรายได้รวมของปีที่เลือก เดือนที่มีใบแจ้งยอดใช้รายได้ห้องและยอดสุทธิของใบแจ้งยอด ส่วน P111 แสดงใบแจ้งยอดของปีที่เลือก บันทึกใบแจ้งยอดมิถุนายน–ธันวาคม 2024 และมกราคม–ธันวาคม 2025 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด'],
+      ['รายงาน', 'เปรียบเทียบปีแบบวางคู่กัน เดือนเดียวกันของแต่ละปีวางคู่กัน ทุกเดือนเรียงจากบนลงล่าง ค่าเฉลี่ยใช้เฉพาะเดือนที่มีใบแจ้งยอด ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน'],
       ['รายงานการจ่ายเงิน', 'เปิด PDF จากส่วนนี้ รายงานที่เปิดครั้งหนึ่งจะถูกบันทึกในโทรศัพท์และเปิดได้เมื่อออฟไลน์'],
       ['ตั้งค่า', 'เลือก Türkçe, English หรือ ไทย ช่วยเหลือ การสนับสนุน และเวอร์ชันอยู่ในตั้งค่า ออกจากระบบอยู่ในตั้งค่า ข้อมูลวินิจฉัยไม่มีรหัสผ่าน']
     ]

@@ -165,6 +165,13 @@ h2{font-size:21px;margin-bottom:12px}
 .led b{font-size:16px}.led .r{text-align:end;font-weight:700}
 .led span{color:var(--mute);font-size:13px}
 .led .detail{grid-column:1/-1;margin-top:6px;color:var(--ink);font-size:14px;display:grid;gap:2px}
+.rep{overflow-x:auto;margin-top:10px}
+.rep table{width:100%;border-collapse:collapse;font-size:13px}
+.rep th,.rep td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+.rep th:first-child,.rep td:first-child{text-align:start}
+.rep th{color:var(--mute);font-weight:650}
+.rep h3,.card>h3{font-size:16px;margin:0 0 8px}
+.rep h3{margin-top:14px}
 .miss{color:#b45309}
 textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
@@ -233,7 +240,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <div class="stays" id="stays" style="margin-top:10px"></div>
 </section>
 
-<section><h2 data-i18n="upcoming">Önümüzdeki dönem</h2><div class="out out3" id="outlook"></div><div class="out" id="yearAhead" style="margin-top:10px"></div></section>
+<section><h2 data-i18n="yearLook">Yıl görünümü</h2><div class="out" id="yearAhead"></div></section>
 
 <section>
 <details class="fold" id="histFold">
@@ -255,8 +262,6 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <p class="hint" id="yearEntered"></p>
 </div>
 </section>
-
-<section><h2 data-i18n="monthIncome">Aylık kazanç</h2><div class="card"><div class="bars" id="bars"></div></div></section>
 
 <section>
 <h2 data-i18n="ledgerTitle">P111 ekstre gelirleri</h2>
@@ -280,6 +285,14 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 <p class="hint" id="ledMsg"></p>
 </div>
+</section>
+
+<section>
+<h2 data-i18n="reportTitle">Rapor</h2>
+<p class="hint" id="reportHint" style="margin-top:-4px">Ekstre rakamlarının yıllık ve aylık karşılaştırması. Ortalama, yalnızca ekstresi olan aylardan hesaplanır.</p>
+<div id="reportBody"></div>
+<button class="primary" type="button" id="reportPdf" style="width:100%;margin-top:12px" data-i18n="reportPdf">PDF raporu al</button>
+<p class="hint" id="reportMsg"></p>
 </section>
 
 <section>
@@ -324,6 +337,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <script src="backup.js"></script>
 <script src="parse.js"></script>
 <script src="ledger.js"></script>
+<script src="report.js"></script>
 <script src="update.js"></script>
 <script src="app.js"></script>
 </body>

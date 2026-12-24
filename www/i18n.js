@@ -22,7 +22,12 @@
       passwordNote: 'Şifren yalnızca Club Miracle\'a gönderilir; başka hiçbir sunucuya gitmez.',
       refresh: '↻ Yenile', netLeft: 'sana kalan', nightsFull: 'gece dolu', occupancy: 'doluluk', gross: 'brüt ฿',
       calendar: 'Takvim', booked: 'Dolu', turn: 'Giriş / çıkış', owner: 'Sahip', empty: 'Boş',
-      dayHint: 'Bir güne dokununca o günün durumu görünür.', upcoming: 'Önümüzdeki dönem',
+      dayHint: 'Bir güne dokununca o günün durumu görünür.', upcoming: 'Önümüzdeki dönem', yearLook: 'Yıl görünümü',
+      reportTitle: 'Rapor', reportHint: 'Ekstre rakamlarının yıllık ve aylık karşılaştırması. Ortalama, yalnızca ekstresi olan aylardan hesaplanır.',
+      reportPdf: 'PDF raporu al', reportBuilding: 'PDF hazırlanıyor…', reportSaved: 'PDF kaydedildi.', reportFail: 'PDF alınamadı',
+      yearCompare: 'Yıllık karşılaştırma', monthCompare: 'Aylık karşılaştırma', monthList: 'Tüm aylar',
+      allAverage: 'Tüm ayların ortalaması', monthAverage: 'Aylık ortalama net', filledMonths: 'ekstreli ay',
+      yearWord: 'Yıl', allTotal: 'Toplam',
       history: 'Rezervasyon geçmişi',
       historyHint: 'Yenilemede görülen değişiklikler. Başlığa basınca liste aşağı açılır. Değişiklik günü vurgulanır.',
       historyEmpty: 'Henüz yedeklenmiş değişiklik yok. Çevrimiçi yenilemeden sonra yeni veya silinen rezervasyonlar burada kalır.',
@@ -69,7 +74,7 @@
       savedMonths: 'Yedekteki rapor dönemleri', offline: 'çevrimdışı', noPayoutBackup: 'Yedekte ödeme raporu yok.',
       needRoom: 'Oda gelirini gir.', cleared: 'temizlendi.', saved: 'kaydedildi.',
       yearNote: 'Yıllık net, bu ayki brüt/net oranından hesaplanan tahmindir; kesin tutarlar ödeme raporlarındadır.',
-      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca aşağı açılır. Her kayıtta değişikliğin yapıldığı gün vurgulanır.\n\nYıl özeti seçilen yılın toplam gelirini ve aylık kazancı gösterir. P111 bölümü o yılın ekstre rakamlarıdır. 2024 Haziran–Aralık ve 2025 Ocak–Aralık kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nÖdeme raporundan PDF açılır. Açılan rapor telefona kaydolur.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
+      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca aşağı açılır. Her kayıtta değişikliğin yapıldığı gün vurgulanır.\n\nYıl özeti seçilen yılın toplam gelirini gösterir. P111 bölümü o yılın ekstre rakamlarıdır. 2024 Haziran–Aralık ve 2025 Ocak–Aralık kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nRapor bölümü yılları ve aynı ayları karşılaştırır, tüm ayları alt alta sıralar ve ekstreli ayların ortalamasını gösterir. PDF raporu al düğmesi aynı rakamları PDF yapar.\n\nÖdeme raporundan PDF açılır. Açılan rapor telefona kaydolur.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
       newStayNotice: 'Yeni rezervasyon', removedStayNotice: 'Silinen rezervasyon', newPayoutNotice: 'Yeni ödeme raporu', checkinWord: 'giriş'
     },
     en: {
@@ -78,7 +83,12 @@
       passwordNote: 'Your password is sent only to Club Miracle.',
       refresh: '↻ Refresh', netLeft: 'your share', nightsFull: 'nights booked', occupancy: 'occupancy', gross: 'gross ฿',
       calendar: 'Calendar', booked: 'Booked', turn: 'Check-in / out', owner: 'Owner', empty: 'Free',
-      dayHint: 'Tap a day to see its status.', upcoming: 'Coming period',
+      dayHint: 'Tap a day to see its status.', upcoming: 'Coming period', yearLook: 'Year view',
+      reportTitle: 'Report', reportHint: 'Year and month comparison of the statement figures. Averages use only months that have a statement.',
+      reportPdf: 'Get PDF report', reportBuilding: 'Preparing the PDF…', reportSaved: 'PDF saved.', reportFail: 'Could not make the PDF',
+      yearCompare: 'Year comparison', monthCompare: 'Month comparison', monthList: 'All months',
+      allAverage: 'Average of all months', monthAverage: 'Average monthly net', filledMonths: 'months with a statement',
+      yearWord: 'Year', allTotal: 'Total',
       history: 'Booking history',
       historyHint: 'Changes seen on refresh. Tap the title to open the list. The change day is highlighted.',
       historyEmpty: 'No saved changes yet. New or removed bookings stay here after an online refresh.',
@@ -125,7 +135,7 @@
       savedMonths: 'Saved report periods', offline: 'offline', noPayoutBackup: 'No payment report in the backup.',
       needRoom: 'Enter the room income.', cleared: 'cleared.', saved: 'saved.',
       yearNote: 'Yearly net is an estimate from this month’s gross/net ratio. Exact amounts are in the payment reports.',
-      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nBooking history stays closed. Tap the title to open it downward. Each row highlights the day the change was recorded.\n\nThe year summary shows the selected year’s total income and monthly earnings. P111 uses that year’s statement figures. June–December 2024 and January–December 2025 are already saved. Tap a month card once to open the details, and tap it again to close them.\n\nPayment reports open the PDF. An opened report is saved on the phone.\n\nSettings changes the language and holds help, support, and the version.',
+      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nBooking history stays closed. Tap the title to open it downward. Each row highlights the day the change was recorded.\n\nThe year summary shows the selected year’s total income. P111 uses that year’s statement figures. June–December 2024 and January–December 2025 are already saved. Tap a month card once to open the details, and tap it again to close them.\n\nThe report compares years and the same month across years, lists every month, and shows the average of months that have a statement. Get PDF report saves the same figures.\n\nPayment reports open the PDF. An opened report is saved on the phone.\n\nSettings changes the language and holds help, support, and the version.',
       newStayNotice: 'New booking', removedStayNotice: 'Removed booking', newPayoutNotice: 'New payment report', checkinWord: 'check-in'
     },
     th: {
@@ -134,7 +144,12 @@
       passwordNote: 'รหัสผ่านถูกส่งไปที่ Club Miracle เท่านั้น',
       refresh: '↻ รีเฟรช', netLeft: 'ส่วนของคุณ', nightsFull: 'คืนที่จอง', occupancy: 'อัตราเข้าพัก', gross: 'รวม ฿',
       calendar: 'ปฏิทิน', booked: 'จองแล้ว', turn: 'เข้า / ออก', owner: 'เจ้าของ', empty: 'ว่าง',
-      dayHint: 'แตะวันที่เพื่อดูสถานะ', upcoming: 'ช่วงถัดไป',
+      dayHint: 'แตะวันที่เพื่อดูสถานะ', upcoming: 'ช่วงถัดไป', yearLook: 'มุมมองปี',
+      reportTitle: 'รายงาน', reportHint: 'เปรียบเทียบตัวเลขใบแจ้งยอดรายปีและรายเดือน ค่าเฉลี่ยใช้เฉพาะเดือนที่มีใบแจ้งยอด',
+      reportPdf: 'รับรายงาน PDF', reportBuilding: 'กำลังสร้าง PDF…', reportSaved: 'บันทึก PDF แล้ว', reportFail: 'สร้าง PDF ไม่ได้',
+      yearCompare: 'เปรียบเทียบรายปี', monthCompare: 'เปรียบเทียบรายเดือน', monthList: 'ทุกเดือน',
+      allAverage: 'ค่าเฉลี่ยของทุกเดือน', monthAverage: 'สุทธิเฉลี่ยต่อเดือน', filledMonths: 'เดือนที่มีใบแจ้งยอด',
+      yearWord: 'ปี', allTotal: 'รวม',
       history: 'ประวัติการจอง',
       historyHint: 'การเปลี่ยนแปลงเมื่อรีเฟรช กดหัวข้อเพื่อเปิดรายการลงด้านล่าง วันที่เปลี่ยนแปลงถูกเน้นไว้',
       historyEmpty: 'ยังไม่มีการเปลี่ยนแปลงที่บันทึก การจองใหม่หรือที่ถูกลบจะอยู่ที่นี่หลังรีเฟรชออนไลน์',
@@ -181,7 +196,7 @@
       savedMonths: 'ช่วงรายงานที่บันทึก', offline: 'ออฟไลน์', noPayoutBackup: 'ไม่มีรายงานการจ่ายเงินในข้อมูลสำรอง',
       needRoom: 'กรอกรายได้ห้อง', cleared: 'ถูกล้างแล้ว', saved: 'บันทึกแล้ว',
       yearNote: 'ยอดสุทธิรายปีเป็นประมาณการจากอัตรารวม/สุทธิของเดือนนี้ ยอดที่แน่นอนอยู่ในรายงานการจ่ายเงิน',
-      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง แต่ละแถวเน้นวันที่บันทึกการเปลี่ยนแปลง\n\nสรุปปีแสดงรายได้รวมและรายได้รายเดือนของปีที่เลือก ส่วน P111 ใช้ตัวเลขใบแจ้งยอดของปีนั้น บันทึกมิถุนายน–ธันวาคม 2024 และมกราคม–ธันวาคม 2025 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nรายงานการจ่ายเงินเปิดไฟล์ PDF รายงานที่เปิดแล้วจะถูกบันทึกในโทรศัพท์\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
+      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง แต่ละแถวเน้นวันที่บันทึกการเปลี่ยนแปลง\n\nสรุปปีแสดงรายได้รวมของปีที่เลือก ส่วน P111 ใช้ตัวเลขใบแจ้งยอดของปีนั้น บันทึกมิถุนายน–ธันวาคม 2024 และมกราคม–ธันวาคม 2025 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nส่วนรายงานเปรียบเทียบปีและเดือนเดียวกัน เรียงทุกเดือน และแสดงค่าเฉลี่ยของเดือนที่มีใบแจ้งยอด ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน\n\nรายงานการจ่ายเงินเปิดไฟล์ PDF รายงานที่เปิดแล้วจะถูกบันทึกในโทรศัพท์\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
       newStayNotice: 'การจองใหม่', removedStayNotice: 'การจองที่ถูกลบ', newPayoutNotice: 'รายงานการจ่ายเงินใหม่', checkinWord: 'เช็คอิน'
     }
   };
