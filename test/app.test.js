@@ -24,6 +24,34 @@ assert(sum.mismatch.length === 0, 'statement nets match calculation within 1 sat
 close(sum.months[0].statementNet, 68495.54, 'January statement net');
 assert(!sum.months[7].filled, 'August still empty');
 
+const y2024 = LEDGER.summarize(LEDGER.seedLedger(2024));
+assert(y2024.filledCount === 7, '2024 has June through December statements');
+assert(!y2024.months[0].filled && !y2024.months[4].filled, '2024 January through May stay empty');
+close(y2024.months[5].statementNet, 1964.48, 'June 2024 statement net');
+close(y2024.months[8].input.waterUnits, 0, 'September 2024 water units are zero');
+close(y2024.months[5].clean, 1500, '2024 cleaning is the flat monthly fee');
+close(y2024.tax, 0, '2024 statements do not withhold tax');
+assert(y2024.mismatch.length === 0, '2024 statement nets match the flat-fee calculation');
+close(y2024.received, 119789.68, '2024 received net');
+close(y2024.room, 196882.93, '2024 room revenue');
+
+const y2025 = LEDGER.summarize(LEDGER.seedLedger(2025));
+assert(y2025.filledCount === 6, '2025 has January through June statements');
+assert(!y2025.months[6].filled, '2025 July stays empty');
+close(y2025.months[0].statementNet, 83206, 'January 2025 statement net');
+close(y2025.months[0].nights, 35, 'January 2025 statement nights');
+close(y2025.months[2].net, 24134.76, 'March 2025 calculated net');
+assert(y2025.mismatch.length === 0, '2025 statement nets match within 1 satang');
+close(y2025.received, 163725.5, '2025 received net');
+close(y2025.room, 353016.93, '2025 room revenue');
+
+const migrated = LEDGER.mergeLedgers({ months: [null, { nights: 2, room: 1000, elecUnits: 1, waterUnits: 1, statementNet: 10, edited: true }] });
+close(migrated[2026].months[1].room, 1000, 'old saved 2026 edits still load');
+close(migrated[2024].months[5].room, 5488.80, '2024 seed stays in place after an old save');
+const combined2024 = LEDGER.combineYear(LEDGER.seedLedger(2024), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0.7);
+close(combined2024.income, 196882.93, '2024 year income uses statement room revenue');
+close(combined2024.net, 119789.68, '2024 year net uses statement amounts received');
+
 const calHtml = `
 <table id="owner-calendar">
   <thead><tr><th>Villa</th>${Array.from({ length: 31 }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead>
