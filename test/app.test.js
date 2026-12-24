@@ -251,6 +251,9 @@ assert(!I18N.STR.tr.backupWhen && !I18N.STR.en.backupWhen && !I18N.STR.th.backup
 assert(I18N.t('en', 'settings') === 'Settings' && I18N.t('th', 'calendar') === 'ปฏิทิน' && I18N.t('tr', 'logout') === 'Çıkış', 'settings strings exist in Turkish, English, and Thai');
 assert(I18N.t('tr', 'backToData') === 'Kayıtlı verilere dön' && I18N.t('tr', 'login') === 'Giriş yap', 'session warning can open sign-in');
 assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'every Turkish string has English and Thai');
+const home = require('fs').readFileSync(require('path').join(__dirname, '../www/index.html'), 'utf8');
+const order = ['id="heroMonths"', 'id="months"', 'id="yearAhead"', 'id="ytabs"', 'id="pay"', 'id="reportBody"', 'id="ledSum"', 'id="hist"', 'id="langs"'];
+assert(order.every((id, i) => home.indexOf(id) > (i ? home.indexOf(order[i - 1]) : 0)), 'home keeps the three-month summary and calendar, then follows the earnings order');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },

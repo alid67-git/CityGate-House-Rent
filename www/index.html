@@ -172,6 +172,27 @@ h2{font-size:21px;margin-bottom:12px}
 .rep th{color:var(--mute);font-weight:650}
 .rep h3,.card>h3{font-size:16px;margin:0 0 8px}
 .rep h3{margin-top:14px}
+.rkpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.rkpis div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px;border-left:6px solid var(--sea)}
+.rkpis div:nth-child(2){border-left-color:#e07a3d}
+.rkpis div:nth-child(3){border-left-color:#1f8a62}
+.rkpis div:nth-child(4){border-left-color:#c9852a}
+.rkpis b{display:block;font-size:20px}
+.rkpis span{color:var(--mute);font-size:13px}
+.ryear{border-left:6px solid var(--sea)}
+.ryear[data-year="2025"]{border-left-color:#e07a3d}
+.ryear[data-year="2026"]{border-left-color:#1f8a62}
+.rchart{margin-top:10px}
+.rchart svg{display:block;width:100%;height:auto;min-height:180px}
+.rshare{display:grid;grid-template-columns:156px minmax(0,1fr);gap:8px;align-items:center}
+@media (max-width:520px){.rshare{grid-template-columns:1fr;justify-items:center}.heat table{font-size:12px;table-layout:fixed}.heat i{padding:5px 3px}.heat td,.heat th{padding:4px 2px}}
+.rlegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:13px;color:var(--mute)}
+.rlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.heat td{padding:4px}
+.heat i{display:block;border-radius:8px;padding:6px 6px;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.mbar{display:block;height:6px;margin-top:4px;background:var(--sea2);border-radius:6px;overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:6px}
+.ravg{margin-top:10px}
 .miss{color:#b45309}
 textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
@@ -243,14 +264,6 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <section><h2 data-i18n="yearLook">Yıl görünümü</h2><div class="out" id="yearAhead"></div></section>
 
 <section>
-<details class="fold" id="histFold">
-<summary data-i18n="history">Rezervasyon geçmişi</summary>
-<p class="hint" data-i18n="historyHint">Yenilemede görülen değişiklikler. Başlığa basınca liste aşağı açılır. Değişiklik günü vurgulanır.</p>
-<div class="hist" id="hist"></div>
-</details>
-</section>
-
-<section>
 <h2 id="yrTitle">Yıl özeti</h2>
 <div class="ytabs" id="ytabs"></div>
 <div class="yr">
@@ -261,6 +274,21 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <p class="hint" id="yearEmpty"></p>
 <p class="hint" id="yearEntered"></p>
 </div>
+</section>
+
+<section>
+<h2 data-i18n="payouts">Ödeme raporları</h2>
+<p class="hint" id="payMonths" style="margin-top:-4px"></p>
+<div class="yr" id="paySum" style="margin-bottom:10px"></div>
+<div class="pay" id="pay"></div>
+</section>
+
+<section>
+<h2 data-i18n="reportTitle">Rapor</h2>
+<p class="hint" id="reportHint" style="margin-top:-4px">Ekstre rakamlarının yıllık ve aylık karşılaştırması. Ortalama, yalnızca ekstresi olan aylardan hesaplanır.</p>
+<div id="reportBody"></div>
+<button class="primary" type="button" id="reportPdf" style="width:100%;margin-top:12px" data-i18n="reportPdf">PDF raporu al</button>
+<p class="hint" id="reportMsg"></p>
 </section>
 
 <section>
@@ -288,18 +316,11 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </section>
 
 <section>
-<h2 data-i18n="reportTitle">Rapor</h2>
-<p class="hint" id="reportHint" style="margin-top:-4px">Ekstre rakamlarının yıllık ve aylık karşılaştırması. Ortalama, yalnızca ekstresi olan aylardan hesaplanır.</p>
-<div id="reportBody"></div>
-<button class="primary" type="button" id="reportPdf" style="width:100%;margin-top:12px" data-i18n="reportPdf">PDF raporu al</button>
-<p class="hint" id="reportMsg"></p>
-</section>
-
-<section>
-<h2 data-i18n="payouts">Ödeme raporları</h2>
-<p class="hint" id="payMonths" style="margin-top:-4px"></p>
-<div class="yr" id="paySum" style="margin-bottom:10px"></div>
-<div class="pay" id="pay"></div>
+<details class="fold" id="histFold">
+<summary data-i18n="history">Rezervasyon geçmişi</summary>
+<p class="hint" data-i18n="historyHint">Yenilemede görülen değişiklikler. Başlığa basınca liste aşağı açılır. Değişiklik günü vurgulanır.</p>
+<div class="hist" id="hist"></div>
+</details>
 </section>
 
 <section>
