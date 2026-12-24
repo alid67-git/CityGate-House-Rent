@@ -31,20 +31,34 @@
     }
   };
 
-  let data = null, selYear = null, creds = null;
+  let data = null, selYear = null, creds = null, sessionNotice = '';
   let ledger = LEDGER.seedLedger(), cal = null, selDay = null, openLed = null;
   let history = [], pdfSaved = {}, backupMeta = null;
 
   function deviceOffline() {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
   }
-  function showBackup(msg, offline) {
+  function showBackup(msg, offline, login) {
     const el = $('bak');
     if (!el) return;
-    if (!msg) { el.classList.add('hide'); el.textContent = ''; return; }
-    el.textContent = msg;
+    if (!msg) {
+      el.classList.add('hide');
+      $('bakMsg').textContent = '';
+      $('bakLogin').classList.add('hide');
+      return;
+    }
+    $('bakMsg').textContent = msg;
+    $('bakLogin').classList.toggle('hide', !login);
     el.classList.toggle('offline', !!offline);
     el.classList.remove('hide');
+  }
+  function showSession(msg) {
+    sessionNotice = msg;
+    showBackup(msg, true, true);
+  }
+  function clearSession() {
+    sessionNotice = '';
+    showBackup();
   }
   async function saveBackup(next) {
     backupMeta = BACKUP.snapshotMeta(next);
@@ -475,7 +489,8 @@
     renderLedger();
     renderHistory();
     applyI18n();
-    showBackup();
+    if (sessionNotice) showBackup(sessionNotice, true, true);
+    else showBackup();
 
     $('note').textContent = t('yearNote');
   }
@@ -518,6 +533,7 @@
       await compareAndNotify(prev, next);
       data = next;
       await saveBackup(data);
+      clearSession();
       render();
       show('app');
       prefetchReports(data.payouts);
@@ -525,7 +541,7 @@
       if ((e.message === 'SESSION' || e.message === 'LOGIN') && data) {
         render();
         show('app');
-        showBackup(t('sessionKept'), true);
+        showSession(t('sessionKept'));
       } else if (e.message === 'SESSION' || e.message === 'LOGIN') {
         show('login');
         $('lerr').textContent = e.message === 'LOGIN' ? t('loginFail') : t('sessionExpired');
@@ -770,6 +786,16 @@
       renderLedger();
     }
   });
+  $('bakLogin').onclick = () => {
+    $('lerr').textContent = '';
+    $('loginBack').classList.toggle('hide', !data);
+    show('login');
+  };
+  $('loginBack').onclick = () => {
+    if (!data) return;
+    show('app');
+    if (sessionNotice) showBackup(sessionNotice, true, true);
+  };
   $('refresh').onclick = refresh;
   $('ledSave').onclick = () => saveLedgerMonth(false);
   $('ledClear').onclick = () => saveLedgerMonth(true);
@@ -781,7 +807,7 @@
     if (data) {
       render();
       show('app');
-      showBackup(t('loggedOut'), true);
+      showSession(t('loggedOut'));
     } else show('login');
   };
   document.querySelectorAll('[data-lang]').forEach(btn => {

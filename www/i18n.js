@@ -18,7 +18,7 @@
   const STR = {
     tr: {
       loginLead: 'Club Miracle mülk sahibi hesabınla giriş yap.',
-      username: 'Kullanıcı adı', password: 'Şifre', remember: 'Bu telefonda beni hatırla', login: 'Giriş yap',
+      username: 'Kullanıcı adı', password: 'Şifre', remember: 'Bu telefonda beni hatırla', login: 'Giriş yap', backToData: 'Kayıtlı verilere dön',
       passwordNote: 'Şifren yalnızca Club Miracle\'a gönderilir; başka hiçbir sunucuya gitmez.',
       refresh: '↻ Yenile', netLeft: 'sana kalan', nightsFull: 'gece dolu', occupancy: 'doluluk', gross: 'brüt ฿',
       calendar: 'Takvim', booked: 'Dolu', turn: 'Giriş / çıkış', owner: 'Sahip', empty: 'Boş',
@@ -74,7 +74,7 @@
     },
     en: {
       loginLead: 'Sign in with your Club Miracle owner account.',
-      username: 'Username', password: 'Password', remember: 'Remember me on this phone', login: 'Sign in',
+      username: 'Username', password: 'Password', remember: 'Remember me on this phone', login: 'Sign in', backToData: 'Show saved data',
       passwordNote: 'Your password is sent only to Club Miracle.',
       refresh: '↻ Refresh', netLeft: 'your share', nightsFull: 'nights booked', occupancy: 'occupancy', gross: 'gross ฿',
       calendar: 'Calendar', booked: 'Booked', turn: 'Check-in / out', owner: 'Owner', empty: 'Free',
@@ -130,7 +130,7 @@
     },
     th: {
       loginLead: 'เข้าสู่ระบบด้วยบัญชีเจ้าของ Club Miracle',
-      username: 'ชื่อผู้ใช้', password: 'รหัสผ่าน', remember: 'จดจำฉันในโทรศัพท์นี้', login: 'เข้าสู่ระบบ',
+      username: 'ชื่อผู้ใช้', password: 'รหัสผ่าน', remember: 'จดจำฉันในโทรศัพท์นี้', login: 'เข้าสู่ระบบ', backToData: 'แสดงข้อมูลที่บันทึก',
       passwordNote: 'รหัสผ่านถูกส่งไปที่ Club Miracle เท่านั้น',
       refresh: '↻ รีเฟรช', netLeft: 'ส่วนของคุณ', nightsFull: 'คืนที่จอง', occupancy: 'อัตราเข้าพัก', gross: 'รวม ฿',
       calendar: 'ปฏิทิน', booked: 'จองแล้ว', turn: 'เข้า / ออก', owner: 'เจ้าของ', empty: 'ว่าง',
