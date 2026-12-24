@@ -402,16 +402,33 @@
     const o = data.outlook || [];
     const cur = o[0] || { label: '', nights: 0, occupancy: 0, revenue: 0, net: 0 };
     const share = cur.revenue > 0 && cur.net > 0 ? cur.net / cur.revenue : 0.7;
-    $('curLbl').textContent = (monthLabel(cur.label) || t('thisMonth')) + ' · ' + t('netLeft');
-    $('curNet').textContent = '฿ ' + fmt(cur.net);
-    $('kNights').textContent = cur.nights;
-    $('kOcc').textContent = '%' + Math.round(cur.occupancy);
-    $('kRev').textContent = fmt(cur.revenue);
-    $('occBar').style.width = Math.min(100, cur.occupancy) + '%';
+    const start = new Date();
+    const window3 = [];
+    for (let k = 0; k < 3; k++) {
+      const dt = new Date(start.getFullYear(), start.getMonth() + k, 1);
+      window3.push(monthFigures(dt.getFullYear(), dt.getMonth() + 1, share));
+    }
+    const winNights = window3.reduce((s, x) => s + x.nights, 0);
+    const winRev = window3.reduce((s, x) => s + x.revenue, 0);
+    const winNet = window3.reduce((s, x) => s + x.net, 0);
+    const winDays = window3.reduce((s, x) => s + new Date(x.y, x.m, 0).getDate(), 0);
+    const winOcc = winDays ? winNights / winDays * 100 : 0;
+    const first = window3[0], last = window3[2];
+    const range = first && last
+      ? AYU()[first.m - 1] + ' ' + first.y + ' – ' + AYU()[last.m - 1] + ' ' + last.y
+      : t('threeMonths');
+    $('curLbl').textContent = range + ' · ' + t('netLeft');
+    $('curNet').textContent = '฿ ' + fmt(winNet);
+    $('kNights').textContent = winNights;
+    $('kOcc').textContent = '%' + Math.round(winOcc);
+    $('kRev').textContent = fmt(winRev);
+    $('occBar').style.width = Math.min(100, winOcc) + '%';
+    $('heroMonths').innerHTML = window3.map(x =>
+      `<div><h3>${esc(AY()[x.m - 1])}</h3><b>฿${fmt(x.net)}</b><span>${x.nights} ${esc(t('nightsWord'))} · %${Math.round(x.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(x.revenue)}</span></div>`
+    ).join('');
     $('upd').textContent = t('updated') + ': ' + new Date(data.fetchedAt).toLocaleString(loc()) + (data.property ? ' · ' + data.property : '');
 
     const ahead = [];
-    const start = new Date();
     for (let k = 1; k <= 3; k++) {
       const dt = new Date(start.getFullYear(), start.getMonth() + k, 1);
       ahead.push(monthFigures(dt.getFullYear(), dt.getMonth() + 1, share));
@@ -760,8 +777,12 @@
     }
     const art = e.target.closest('[data-led]');
     if (art) {
-      openLed = +art.dataset.led;
-      fillLedgerForm(openLed);
+      const index = +art.dataset.led;
+      if (openLed === index) openLed = null;
+      else {
+        openLed = index;
+        fillLedgerForm(openLed);
+      }
       renderLedger();
     }
   });

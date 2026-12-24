@@ -51,7 +51,12 @@ h2{font-size:21px;margin-bottom:12px}
 .conv{opacity:.9;margin-top:6px;font-size:15px;min-height:22px}
 .occ{height:8px;background:rgba(255,255,255,.2);border-radius:8px;margin-top:14px;overflow:hidden}
 .occ i{display:block;height:100%;width:0;background:var(--coral)}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.hero3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.hero3 div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 8px;min-width:0}
+.hero3 h3{margin:0 0 4px;font-size:13px;font-weight:650;opacity:.9}
+.hero3 b{display:block;font-size:15px;white-space:nowrap}
+.hero3 span{display:block;font-size:12px;opacity:.85;line-height:1.35}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .kpis div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
 .kpis b{display:block;font-size:21px}
 .kpis span{font-size:13px;opacity:.85}
@@ -200,9 +205,10 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <div class="top"><small>Phuket · Club Miracle</small><div class="btns"><button id="refresh" data-i18n="refresh">↻ Yenile</button></div></div>
 <p class="hint" id="topVer" style="color:#d5e6ec;margin:6px 0 0"></p>
 <h1>Citygate P111</h1>
-<div class="lbl" id="curLbl">Bu ay · sana kalan</div>
+<div class="lbl" id="curLbl">Üç ay · sana kalan</div>
 <div class="big" id="curNet">—</div>
 <div class="occ"><i id="occBar"></i></div>
+<div class="hero3" id="heroMonths"></div>
 <div class="kpis">
 <div><b id="kNights">—</b><span data-i18n="nightsFull">gece dolu</span></div>
 <div><b id="kOcc">—</b><span data-i18n="occupancy">doluluk</span></div>
