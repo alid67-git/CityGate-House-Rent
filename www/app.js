@@ -717,8 +717,16 @@
   function reportLabels() {
     return {
       locale: loc(),
-      title: 'Citygate P111 · ' + t('reportTitle'),
+      title: t('reportTitle'),
+      reportName: 'Citygate P111 · ' + t('reportTitle'),
       subtitle: t('reportHint'),
+      generated: new Date().toLocaleDateString(loc()),
+      chartBars: t('reportBars'),
+      chartTrend: t('reportTrend'),
+      chartShare: t('reportShare'),
+      heatNote: t('reportHeat'),
+      avgNote: t('reportAvgNote'),
+      monthShort: AY(),
       yearsTitle: t('yearCompare'),
       monthCompare: t('monthCompare'),
       monthList: t('monthList'),
@@ -743,20 +751,118 @@
     return n == null ? '—' : '฿' + fmt2(n);
   }
 
+  const YEAR_TONE = { 2024: '#0d5c7a', 2025: '#e07a3d', 2026: '#1f8a62' };
+
+  function heatTone(value, max) {
+    if (value == null || !max) return { bg: 'var(--sea2)', ink: 'var(--mute)' };
+    const t = Math.max(0, Math.min(1, value / max));
+    const mix = (a, b) => Math.round(a + (b - a) * t);
+    const bg = `rgb(${mix(231, 13)},${mix(243, 92)},${mix(241, 122)})`;
+    return { bg, ink: t > 0.58 ? '#fff' : '#0c2430' };
+  }
+
+  function barChart(report) {
+    const w = 360, h = 220, left = 42, top = 14, plotW = 306, plotH = 150;
+    const max = Math.max(1, ...report.years.map(year => Math.max(year.room || 0, year.received || 0)));
+    const nice = Math.ceil(max / 100000) * 100000 || 100000;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(t('reportBars'))}">`;
+    for (let i = 0; i <= 4; i++) {
+      const y = top + plotH - plotH * i / 4;
+      svg += `<line x1="${left}" y1="${y}" x2="${left + plotW}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/>`;
+      svg += `<text x="${left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".8">${Math.round(nice * i / 4 / 1000)}k</text>`;
+    }
+    const group = plotW / report.years.length;
+    report.years.forEach((year, i) => {
+      const cx = left + i * group + group / 2;
+      [[year.room || 0, '#9ec5d1', -16], [year.received || 0, YEAR_TONE[year.year] || '#0d5c7a', 4]].forEach(pair => {
+        const bh = plotH * pair[0] / nice;
+        svg += `<rect x="${cx + pair[2]}" y="${top + plotH - bh}" width="14" height="${Math.max(bh, 0)}" rx="3" fill="${pair[1]}"/>`;
+      });
+      svg += `<text x="${cx}" y="${top + plotH + 22}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${year.year}</text>`;
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function shareChart(report) {
+    const total = report.years.reduce((s, year) => s + (year.received || 0), 0) || 1;
+    const cx = 78, cy = 78, r = 58;
+    let angle = -Math.PI / 2;
+    let svg = `<svg viewBox="0 0 156 156" role="img" aria-label="${esc(t('reportShare'))}">`;
+    report.years.forEach(year => {
+      const slice = ((year.received || 0) / total) * Math.PI * 2;
+      const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+      angle += slice;
+      const x2 = cx + r * Math.cos(angle), y2 = cy + r * Math.sin(angle);
+      const large = slice > Math.PI ? 1 : 0;
+      svg += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z" fill="${YEAR_TONE[year.year] || '#0d5c7a'}"/>`;
+    });
+    svg += `<circle cx="${cx}" cy="${cy}" r="34" fill="var(--card)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${Math.round(report.received / 1000)}k</text></svg>`;
+    return svg;
+  }
+
+  function trendChart(report) {
+    const w = 360, h = 220, left = 40, top = 14, plotW = 308, plotH = 148;
+    const maxNet = Math.max(1, ...report.months.filter(m => m.filled).map(m => m.received || 0));
+    const nice = Math.ceil(maxNet / 20000) * 20000 || 20000;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(t('reportTrend'))}">`;
+    for (let i = 0; i <= 4; i++) {
+      const y = top + plotH - plotH * i / 4;
+      svg += `<line x1="${left}" y1="${y}" x2="${left + plotW}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/>`;
+      svg += `<text x="${left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".8">${Math.round(nice * i / 4 / 1000)}k</text>`;
+    }
+    AY().forEach((name, i) => {
+      const x = left + plotW * i / 11;
+      svg += `<text x="${x}" y="${top + plotH + 20}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".85">${esc(name)}</text>`;
+    });
+    report.years.forEach(year => {
+      const color = YEAR_TONE[year.year] || '#0d5c7a';
+      let d = '', open = false;
+      const dots = [];
+      year.months.forEach((month, i) => {
+        if (!month.filled) { open = false; return; }
+        const x = left + plotW * i / 11;
+        const y = top + plotH - plotH * (month.received || 0) / nice;
+        d += (open ? ' L ' : ' M ') + x + ' ' + y;
+        open = true;
+        dots.push(`<circle cx="${x}" cy="${y}" r="3.5" fill="${color}"/>`);
+      });
+      if (d) svg += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5"/>` + dots.join('');
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
   function renderReport() {
     const box = $('reportBody');
     if (!box || !window.REPORT) return;
     const report = REPORT.build(ledgers);
-    const yearCards = report.years.map(year => `<article><b>${year.year}</b><span class="r">${moneyCell(year.filledCount ? year.received : null)}</span><span>${year.filledCount} ${esc(t('filledMonths'))} · ${year.filledCount ? year.nights : '—'} ${esc(t('nightsWord'))}</span><span style="text-align:end">${esc(t('roomIncome'))} ${moneyCell(year.filledCount ? year.room : null)}</span><span>${esc(t('monthAverage'))}</span><span style="text-align:end">${moneyCell(year.avgReceived)}</span></article>`).join('');
+    const maxNet = Math.max(1, ...report.months.filter(m => m.filled).map(m => m.received || 0));
+    const occ = report.occupancy == null ? '—' : '%' + Math.round(report.occupancy * 100);
+    const yearCards = report.years.map(year => `<article class="ryear" data-year="${year.year}"><b>${year.year}</b><span class="r">${moneyCell(year.filledCount ? year.received : null)}</span><span>${year.filledCount} ${esc(t('filledMonths'))} · ${year.filledCount ? year.nights : '—'} ${esc(t('nightsWord'))} · ${year.occupancy == null ? '—' : '%' + Math.round(year.occupancy * 100)}</span><span style="text-align:end">${esc(t('roomIncome'))} ${moneyCell(year.filledCount ? year.room : null)}</span><span>${esc(t('monthAverage'))}</span><span style="text-align:end">${moneyCell(year.avgReceived)}</span></article>`).join('');
+    const shareLegend = report.years.map(year => {
+      const pct = Math.round(((year.received || 0) / (report.received || 1)) * 100);
+      return `<span><i style="background:${YEAR_TONE[year.year]}"></i>${year.year} · ${moneyCell(year.received)} · %${pct}</span>`;
+    }).join('');
     const cmpHead = `<tr><th>${esc(t('month'))}</th>${report.years.map(year => `<th>${year.year}</th>`).join('')}</tr>`;
-    const cmpRows = report.compare.map(item => `<tr><td>${esc(AYU()[item.index])}</td>${item.cells.map(cell => `<td>${cell.filled ? moneyCell(cell.received) : '—'}</td>`).join('')}</tr>`).join('');
-    const listRows = report.months.map(month => `<tr><td>${esc(AYU()[month.index])} ${month.year}</td><td>${month.filled ? month.nights : '—'}</td><td>${month.filled ? moneyCell(month.room) : '—'}</td><td>${month.filled ? moneyCell(month.received) : '—'}</td></tr>`).join('');
+    const cmpRows = report.compare.map(item => `<tr><td>${esc(AYU()[item.index])}</td>${item.cells.map(cell => {
+      const tone = heatTone(cell.filled ? cell.received : null, maxNet);
+      const text = cell.filled ? moneyCell(cell.received) : '—';
+      return `<td><i style="background:${tone.bg};color:${tone.ink}">${text}</i></td>`;
+    }).join('')}</tr>`).join('');
+    const listRows = report.months.map(month => {
+      const bar = month.filled ? `<span class="mbar"><i style="width:${Math.round((month.received || 0) / maxNet * 100)}%;background:${YEAR_TONE[month.year]}"></i></span>` : '';
+      return `<tr><td>${esc(AYU()[month.index])} ${month.year}${bar}</td><td>${month.filled ? month.nights : '—'}</td><td>${month.filled ? moneyCell(month.room) : '—'}</td><td>${month.filled ? moneyCell(month.received) : '—'}</td></tr>`;
+    }).join('');
     box.innerHTML =
-      `<div class="yr"><div class="acc"><b>฿ ${fmt2(report.avgReceived || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('received'))}</span></div><div><b>฿ ${fmt2(report.avgRoom || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('roomIncome'))}</span></div><div><b>${report.avgNights == null ? '—' : fmt2(report.avgNights)}</b><span>${esc(t('allAverage'))} · ${esc(t('nights'))}</span></div><div><b>${report.filledCount}</b><span>${esc(t('filledMonths'))}</span></div></div>` +
+      `<div class="rkpis"><div><span>${esc(t('allTotal'))} · ${esc(t('received'))}</span><b>฿ ${fmt2(report.received || 0)}</b></div><div><span>${esc(t('roomIncome'))}</span><b>฿ ${fmt2(report.room || 0)}</b></div><div><span>${esc(t('nights'))}</span><b>${report.nights}</b></div><div><span>${esc(t('occupancy'))}</span><b>${occ}</b></div></div>` +
       `<div class="card"><h3>${esc(t('yearCompare'))}</h3><div class="led">${yearCards}</div></div>` +
-      `<div class="card rep">` +
-      `<h3>${esc(t('monthCompare'))}</h3><table>${cmpHead}${cmpRows}</table>` +
-      `<h3>${esc(t('monthList'))}</h3><table><tr><th>${esc(t('month'))}</th><th>${esc(t('nights'))}</th><th>${esc(t('roomIncome'))}</th><th>${esc(t('received'))}</th></tr>${listRows}</table></div>`;
+      `<div class="card rchart"><h3>${esc(t('reportBars'))}</h3>${barChart(report)}<div class="rlegend"><span><i style="background:#9ec5d1"></i>${esc(t('roomIncome'))}</span>${report.years.map(year => `<span><i style="background:${YEAR_TONE[year.year]}"></i>${year.year} ${esc(t('received'))}</span>`).join('')}</div></div>` +
+      `<div class="card rchart"><h3>${esc(t('reportShare'))}</h3><div class="rshare">${shareChart(report)}<div class="rlegend" style="display:grid">${shareLegend}</div></div></div>` +
+      `<div class="card rchart"><h3>${esc(t('reportTrend'))}</h3>${trendChart(report)}<div class="rlegend">${report.years.map(year => `<span><i style="background:${YEAR_TONE[year.year]}"></i>${year.year}</span>`).join('')}</div></div>` +
+      `<div class="card rep heat"><h3>${esc(t('monthCompare'))}</h3><table>${cmpHead}${cmpRows}</table><p class="hint">${esc(t('reportHeat'))}</p></div>` +
+      `<div class="card rep"><h3>${esc(t('monthList'))}</h3><table><tr><th>${esc(t('month'))}</th><th>${esc(t('nights'))}</th><th>${esc(t('roomIncome'))}</th><th>${esc(t('received'))}</th></tr>${listRows}</table></div>` +
+      `<div class="yr ravg"><div class="acc"><b>฿ ${fmt2(report.avgReceived || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('received'))}</span></div><div><b>฿ ${fmt2(report.avgRoom || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('roomIncome'))}</span></div><div><b>${report.avgNights == null ? '—' : fmt2(report.avgNights)}</b><span>${esc(t('allAverage'))} · ${esc(t('nights'))}</span></div><div><b>${report.filledCount}</b><span>${esc(t('filledMonths'))}</span></div></div>`;
     if ($('reportHint')) $('reportHint').textContent = t('reportHint');
   }
 
