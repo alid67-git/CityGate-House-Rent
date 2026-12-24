@@ -49,7 +49,7 @@
       openPortal: 'Portalı tarayıcıda aç ↗', loading: 'Portaldan veriler alınıyor…',
       updateTitle: 'Güncelleme var', updateGo: 'Güncelle', noData: 'Veri yok.',
       nightsWord: 'gece', grossWord: 'brüt', netWord: 'net', daysFull: 'dolu gün',
-      tillYearEnd: 'Yıl sonuna kadar', yearEndThrough: 'yılı sonuna kadar', yearSummaryShort: 'özeti', thisMonth: 'Bu ay', updated: 'Son güncelleme',
+      tillYearEnd: 'Yıl sonuna kadar', yearEndThrough: 'yılı sonuna kadar', yearSummaryShort: 'özeti', thisMonth: 'Bu ay', threeMonths: 'Üç ay', updated: 'Son güncelleme',
       backupReady: 'Telefondaki yedek hazır.', backupOffline: 'Çevrimdışı: telefondaki yedek gösteriliyor.',
       backupWhen: 'Son kayıt', backupMonths: 'Kayıtlı rapor ayları', updating: 'Güncelleniyor…',
       offlineNeedFirst: 'İnternet yok ve telefonda yedek yok. İlk kez çevrimiçi açıp verileri kaydet.',
@@ -71,7 +71,7 @@
       savedMonths: 'Yedekteki rapor dönemleri', offline: 'çevrimdışı', noPayoutBackup: 'Yedekte ödeme raporu yok.',
       needRoom: 'Oda gelirini gir.', cleared: 'temizlendi.', saved: 'kaydedildi.',
       yearNote: 'Yıllık net, bu ayki brüt/net oranından hesaplanan tahmindir; kesin tutarlar ödeme raporlarındadır.',
-      helpBody: 'Takvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca aşağı açılır. Her kayıtta değişikliğin yapıldığı gün vurgulanır.\n\nYıl özeti portalın yıllık rakamını ve aylık brüt kirayı gösterir. P111 bölümü senin girdiğin ekstre rakamlarıdır.\n\nÖdeme raporundan PDF açılır. Açılan rapor telefona kaydolur.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
+      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca aşağı açılır. Her kayıtta değişikliğin yapıldığı gün vurgulanır.\n\nYıl özeti portalın yıllık rakamını ve aylık brüt kirayı gösterir. P111 bölümü senin girdiğin ekstre rakamlarıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nÖdeme raporundan PDF açılır. Açılan rapor telefona kaydolur.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
       newStayNotice: 'Yeni rezervasyon', removedStayNotice: 'Silinen rezervasyon', newPayoutNotice: 'Yeni ödeme raporu', checkinWord: 'giriş'
     },
     en: {
@@ -107,7 +107,7 @@
       openPortal: 'Open the portal in the browser ↗', loading: 'Loading portal data…',
       updateTitle: 'Update available', updateGo: 'Update', noData: 'No data.',
       nightsWord: 'nights', grossWord: 'gross', netWord: 'net', daysFull: 'booked days',
-      tillYearEnd: 'Until year end', yearEndThrough: 'Through the end of', yearSummaryShort: 'summary', thisMonth: 'This month', updated: 'Last update',
+      tillYearEnd: 'Until year end', yearEndThrough: 'Through the end of', yearSummaryShort: 'summary', thisMonth: 'This month', threeMonths: 'Three months', updated: 'Last update',
       backupReady: 'Phone backup is ready.', backupOffline: 'Offline: showing the backup on this phone.',
       backupWhen: 'Last saved', backupMonths: 'Saved report months', updating: 'Updating…',
       offlineNeedFirst: 'No internet and no backup on this phone. Open once online and save the data.',
@@ -129,7 +129,7 @@
       savedMonths: 'Saved report periods', offline: 'offline', noPayoutBackup: 'No payment report in the backup.',
       needRoom: 'Enter the room income.', cleared: 'cleared.', saved: 'saved.',
       yearNote: 'Yearly net is an estimate from this month’s gross/net ratio. Exact amounts are in the payment reports.',
-      helpBody: 'Calendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nBooking history stays closed. Tap the title to open it downward. Each row highlights the day the change was recorded.\n\nThe year summary shows the portal yearly figure and monthly gross rent. P111 uses the statement figures you enter.\n\nPayment reports open the PDF. An opened report is saved on the phone.\n\nSettings changes the language and holds help, support, and the version.',
+      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nBooking history stays closed. Tap the title to open it downward. Each row highlights the day the change was recorded.\n\nThe year summary shows the portal yearly figure and monthly gross rent. P111 uses the statement figures you enter. Tap a month card once to open the details, and tap it again to close them.\n\nPayment reports open the PDF. An opened report is saved on the phone.\n\nSettings changes the language and holds help, support, and the version.',
       newStayNotice: 'New booking', removedStayNotice: 'Removed booking', newPayoutNotice: 'New payment report', checkinWord: 'check-in'
     },
     th: {
@@ -165,7 +165,7 @@
       openPortal: 'เปิดพอร์ทัลในเบราว์เซอร์ ↗', loading: 'กำลังโหลดข้อมูลจากพอร์ทัล…',
       updateTitle: 'มีอัปเดต', updateGo: 'อัปเดต', noData: 'ไม่มีข้อมูล',
       nightsWord: 'คืน', grossWord: 'รวม', netWord: 'สุทธิ', daysFull: 'วันที่จอง',
-      tillYearEnd: 'ถึงสิ้นปี', yearEndThrough: 'ถึงสิ้นปี', yearSummaryShort: 'สรุป', thisMonth: 'เดือนนี้', updated: 'อัปเดตล่าสุด',
+      tillYearEnd: 'ถึงสิ้นปี', yearEndThrough: 'ถึงสิ้นปี', yearSummaryShort: 'สรุป', thisMonth: 'เดือนนี้', threeMonths: 'สามเดือน', updated: 'อัปเดตล่าสุด',
       backupReady: 'สำรองในโทรศัพท์พร้อมแล้ว', backupOffline: 'ออฟไลน์: แสดงข้อมูลสำรองในโทรศัพท์',
       backupWhen: 'บันทึกล่าสุด', backupMonths: 'เดือนรายงานที่บันทึก', updating: 'กำลังอัปเดต…',
       offlineNeedFirst: 'ไม่มีอินเทอร์เน็ตและไม่มีข้อมูลสำรอง เปิดออนไลน์ครั้งแรกแล้วบันทึกข้อมูล',
@@ -187,7 +187,7 @@
       savedMonths: 'ช่วงรายงานที่บันทึก', offline: 'ออฟไลน์', noPayoutBackup: 'ไม่มีรายงานการจ่ายเงินในข้อมูลสำรอง',
       needRoom: 'กรอกรายได้ห้อง', cleared: 'ถูกล้างแล้ว', saved: 'บันทึกแล้ว',
       yearNote: 'ยอดสุทธิรายปีเป็นประมาณการจากอัตรารวม/สุทธิของเดือนนี้ ยอดที่แน่นอนอยู่ในรายงานการจ่ายเงิน',
-      helpBody: 'ปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง แต่ละแถวเน้นวันที่บันทึกการเปลี่ยนแปลง\n\nสรุปปีแสดงตัวเลขรายปีและค่าเช่ารวมรายเดือนจากพอร์ทัล ส่วน P111 ใช้ตัวเลขใบแจ้งยอดที่คุณกรอก\n\nรายงานการจ่ายเงินเปิดไฟล์ PDF รายงานที่เปิดแล้วจะถูกบันทึกในโทรศัพท์\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
+      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง แต่ละแถวเน้นวันที่บันทึกการเปลี่ยนแปลง\n\nสรุปปีแสดงตัวเลขรายปีและค่าเช่ารวมรายเดือนจากพอร์ทัล ส่วน P111 ใช้ตัวเลขใบแจ้งยอดที่คุณกรอก แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nรายงานการจ่ายเงินเปิดไฟล์ PDF รายงานที่เปิดแล้วจะถูกบันทึกในโทรศัพท์\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
       newStayNotice: 'การจองใหม่', removedStayNotice: 'การจองที่ถูกลบ', newPayoutNotice: 'รายงานการจ่ายเงินใหม่', checkinWord: 'เช็คอิน'
     }
   };
