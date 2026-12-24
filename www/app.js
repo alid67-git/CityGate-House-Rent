@@ -33,7 +33,7 @@
 
   let data = null, selYear = null, creds = null;
   let ledger = LEDGER.seedLedger(), cal = null, selDay = null, openLed = null;
-  let history = [], pdfSaved = {}, backupMeta = null, syncing = false;
+  let history = [], pdfSaved = {}, backupMeta = null;
 
   function deviceOffline() {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -45,17 +45,6 @@
     el.textContent = msg;
     el.classList.toggle('offline', !!offline);
     el.classList.remove('hide');
-  }
-  function backupText(offline) {
-    const when = backupMeta && backupMeta.savedAt ? new Date(backupMeta.savedAt).toLocaleString(loc()) : '';
-    const months = (backupMeta && backupMeta.payoutMonths || []).join(', ');
-    const bits = [];
-    if (offline) bits.push(t('backupOffline'));
-    if (when) bits.push(t('backupWhen') + ': ' + when);
-    else if (!offline) bits.push(t('backupReady'));
-    if (months) bits.push(t('backupMonths') + ': ' + months + '.');
-    if (syncing) bits.push(t('updating'));
-    return bits.join(' ');
   }
   async function saveBackup(next) {
     backupMeta = BACKUP.snapshotMeta(next);
@@ -486,7 +475,7 @@
     renderLedger();
     renderHistory();
     applyI18n();
-    showBackup(backupText(deviceOffline()), deviceOffline());
+    showBackup();
 
     $('note').textContent = t('yearNote');
   }
@@ -515,7 +504,6 @@
       if (data) {
         render();
         show('app');
-        showBackup(backupText(true), true);
         $('note').textContent = t('offlineBackup');
       } else {
         $('note').textContent = t('offlineNeedFirst');
@@ -524,31 +512,26 @@
     }
     const had = !!data;
     if (!had) busy(true);
-    syncing = true;
-    if (had) showBackup(backupText(false), false);
     try {
       const prev = data;
       const next = await pull();
       await compareAndNotify(prev, next);
       data = next;
       await saveBackup(data);
-      syncing = false;
       render();
       show('app');
       prefetchReports(data.payouts);
     } catch (e) {
-      syncing = false;
       if ((e.message === 'SESSION' || e.message === 'LOGIN') && data) {
         render();
         show('app');
-        showBackup(backupText(true) + ' ' + t('sessionKept'), true);
+        showBackup(t('sessionKept'), true);
       } else if (e.message === 'SESSION' || e.message === 'LOGIN') {
         show('login');
         $('lerr').textContent = e.message === 'LOGIN' ? t('loginFail') : t('sessionExpired');
       } else if (data) {
         render();
         show('app');
-        showBackup(backupText(true), true);
         $('note').textContent = t('portalFail') + ' (' + e.message + '). ' + t('offlineBackup');
       } else {
         $('note').textContent = t('portalFail') + ' (' + e.message + ').';
@@ -946,7 +929,7 @@
   $('updGo').onclick = installUpdate;
   window.addEventListener('online', () => { if (creds && isNative) refresh(); });
   window.addEventListener('offline', () => {
-    if (data) { render(); show('app'); showBackup(backupText(true), true); }
+    if (data) { render(); show('app'); }
   });
 
   (async function boot() {
@@ -962,7 +945,7 @@
     try { data = JSON.parse((await store.get('cache')) || 'null'); } catch (e) { data = null; }
     if (data && !backupMeta) backupMeta = BACKUP.snapshotMeta(data);
     try { ledger = LEDGER.mergeLedger(JSON.parse((await store.get('ledger')) || 'null')); } catch (e) { ledger = LEDGER.seedLedger(); }
-    if (data) { render(); show('app'); showBackup(backupText(deviceOffline()), deviceOffline()); }
+    if (data) { render(); show('app'); }
     if (deviceOffline()) {
       if (!data) {
         show('login');
