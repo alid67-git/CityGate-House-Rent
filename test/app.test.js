@@ -3,6 +3,7 @@ const CM = require('../www/parse.js');
 const LEDGER = require('../www/ledger.js');
 const UPDATE = require('../www/update.js');
 const BACKUP = require('../www/backup.js');
+const I18N = require('../www/i18n.js');
 
 const dom = new JSDOM('');
 const P = dom.window.DOMParser;
@@ -193,6 +194,15 @@ assert(stayDiff.some(e => e.type === 'new' && e.stay.checkin === '2027-02-01'), 
 assert(BACKUP.payoutMonths(nextPull.payouts).join(',') === '2027-01,2026-12', 'backup lists report months');
 assert(BACKUP.mergeHistory([{ type: 'new' }], stayDiff, 2).length === 2, 'history keeps the newest events');
 assert(BACKUP.pdfKey(nextPull.payouts[0]) === BACKUP.pdfKey({ start: '01/01/2027', document: 'Jan', links: ['/r.pdf'] }), 'pdf key is stable');
+assert(I18N.t('en', 'settings') === 'Settings' && I18N.t('th', 'calendar') === 'ปฏิทิน' && I18N.t('tr', 'logout') === 'Çıkış', 'settings strings exist in Turkish, English, and Thai');
+assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'every Turkish string has English and Thai');
+const gapDays = [
+  { date: '2026-12-30', status: 'Booked', price: 1000 },
+  { date: '2026-12-31', status: 'Booked', price: 1000 },
+  { date: '2027-01-03', status: 'Booked', price: 1000 }
+];
+const gapStays = CM.staysFrom(gapDays);
+assert(gapStays.length === 2 && gapStays[0].checkout === '2027-01-01' && gapStays[1].checkin === '2027-01-03', 'a missing day ends the stay instead of joining the next booking');
 
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
 console.log('all passed');
