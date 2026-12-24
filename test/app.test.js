@@ -36,14 +36,16 @@ close(y2024.received, 119789.68, '2024 received net');
 close(y2024.room, 196882.93, '2024 room revenue');
 
 const y2025 = LEDGER.summarize(LEDGER.seedLedger(2025));
-assert(y2025.filledCount === 6, '2025 has January through June statements');
-assert(!y2025.months[6].filled, '2025 July stays empty');
+assert(y2025.filledCount === 12, '2025 has January through December statements');
 close(y2025.months[0].statementNet, 83206, 'January 2025 statement net');
 close(y2025.months[0].nights, 35, 'January 2025 statement nights');
 close(y2025.months[2].net, 24134.76, 'March 2025 calculated net');
+close(y2025.months[6].statementNet, 9200.50, 'July 2025 statement net');
+close(y2025.months[10].nights, 39, 'November 2025 statement nights');
+close(y2025.months[11].statementNet, 36246.09, 'December 2025 statement net');
 assert(y2025.mismatch.length === 0, '2025 statement nets match within 1 satang');
-close(y2025.received, 163725.5, '2025 received net');
-close(y2025.room, 353016.93, '2025 room revenue');
+close(y2025.received, 240984.26, '2025 received net');
+close(y2025.room, 565520.96, '2025 room revenue');
 
 const migrated = LEDGER.mergeLedgers({ months: [null, { nights: 2, room: 1000, elecUnits: 1, waterUnits: 1, statementNet: 10, edited: true }] });
 close(migrated[2026].months[1].room, 1000, 'old saved 2026 edits still load');
