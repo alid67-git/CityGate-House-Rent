@@ -7,6 +7,7 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 - Rezervasyon takvimi: ay görünümü, giriş/çıkış günleri, sahip kullanımı.
 - Rental Payouts sayfasından: aylık ödeme raporları ve PDF.
 - P111 ekstre gelirleri: 2024 Haziran–Aralık, 2025 Ocak–Aralık ve 2026 Ocak–Temmuz kayıtlıdır. Eksik aylar uygulamadan girilir. 2024 ekstresinde temizlik aylık 1.500 ฿ olur ve stopaj yoktur. 2025 ve 2026’da temizlik gece başı 450 ฿, stopaj %15’tir.
+- Rapor: yıllar ve aynı aylar karşılaştırılır, tüm aylar alt alta sıralanır, ekstreli ayların ortalaması görünür. PDF raporu al aynı rakamları PDF yapar.
 - Takvimde bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının altında net, takvimin altında dolu gün, doluluk ve brüt kira yazar.
 - Rezervasyon geçmişi aşağı açılır; değişikliğin yapıldığı gün vurgulanır.
 - Ayarlar’dan Türkçe, English veya ไทย seçilir. Yardım, destek ve sürüm ayarlardadır. Yardım dosyası `www/help.html` içindedir.

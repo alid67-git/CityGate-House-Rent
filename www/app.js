@@ -432,14 +432,6 @@
     ).join('');
     $('upd').textContent = t('updated') + ': ' + new Date(data.fetchedAt).toLocaleString(loc()) + (data.property ? ' · ' + data.property : '');
 
-    const ahead = [];
-    for (let k = 1; k <= 3; k++) {
-      const dt = new Date(start.getFullYear(), start.getMonth() + k, 1);
-      ahead.push(monthFigures(dt.getFullYear(), dt.getMonth() + 1, share));
-    }
-    $('outlook').innerHTML = ahead.map(x =>
-      `<div><h3>${esc(AYU()[x.m - 1])} ${x.y}</h3><b>฿${fmt(x.net)}</b><span>${x.nights} ${esc(t('nightsWord'))} · %${Math.round(x.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(x.revenue)}</span></div>`
-    ).join('');
     const endYear = start.getFullYear();
     const till = (o || []).find(x => x.label === 'Till Year End');
     const tillCard = till || sumYear(endYear, share);
@@ -467,7 +459,6 @@
     const combined = yearLedger ? LEDGER.combineYear(yearLedger, yr.months, share) : null;
     const rev = combined ? combined.income : (yr.year || yr.months.reduce((s, v) => s + v, 0));
     const net = combined ? combined.net : rev * share;
-    const monthIncome = combined ? combined.months.map(m => m.income) : yr.months;
     const adr = ((data.adr || {})[selYear] || {}).year || 0;
     $('yrTitle').textContent = (selYear || '') + ' ' + t('yearSummary');
     $('yNet').textContent = '฿ ' + fmt(net);
@@ -487,20 +478,16 @@
       }
     }
 
-    const mx = Math.max(1, ...monthIncome);
-    $('bars').innerHTML = monthIncome.map((v, i) =>
-      `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY()[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">${v ? '฿' + fmt(v) : '—'}</span></div>`
-    ).join('') || `<p class="hint">${esc(t('noData'))}</p>`;
-
     renderPayouts();
     renderCalendar();
     renderLedger();
+    renderReport();
     renderHistory();
     applyI18n();
     if (sessionNotice) showBackup(sessionNotice, true, true);
     else showBackup();
 
-    $('note').textContent = t('yearNote');
+    $('note').textContent = '';
   }
 
   function renderHistory() {
@@ -727,6 +714,81 @@
     $('ledStmt').value = m.statementNet == null ? '' : m.statementNet;
   }
 
+  function reportLabels() {
+    return {
+      locale: loc(),
+      title: 'Citygate P111 · ' + t('reportTitle'),
+      subtitle: t('reportHint'),
+      yearsTitle: t('yearCompare'),
+      monthCompare: t('monthCompare'),
+      monthList: t('monthList'),
+      allAvg: t('allAverage'),
+      year: t('yearWord'),
+      month: t('month'),
+      months: t('filledMonths'),
+      net: t('received'),
+      room: t('roomIncome'),
+      nights: t('nights'),
+      occupancy: t('occupancy'),
+      adr: t('avgNight'),
+      citygate: t('citygateShare'),
+      tax: t('withholding'),
+      avg: t('monthAverage'),
+      total: t('allTotal'),
+      monthNames: AYU()
+    };
+  }
+
+  function moneyCell(n) {
+    return n == null ? '—' : '฿' + fmt2(n);
+  }
+
+  function renderReport() {
+    const box = $('reportBody');
+    if (!box || !window.REPORT) return;
+    const report = REPORT.build(ledgers);
+    const yearCards = report.years.map(year => `<article><b>${year.year}</b><span class="r">${moneyCell(year.filledCount ? year.received : null)}</span><span>${year.filledCount} ${esc(t('filledMonths'))} · ${year.filledCount ? year.nights : '—'} ${esc(t('nightsWord'))}</span><span style="text-align:end">${esc(t('roomIncome'))} ${moneyCell(year.filledCount ? year.room : null)}</span><span>${esc(t('monthAverage'))}</span><span style="text-align:end">${moneyCell(year.avgReceived)}</span></article>`).join('');
+    const cmpHead = `<tr><th>${esc(t('month'))}</th>${report.years.map(year => `<th>${year.year}</th>`).join('')}</tr>`;
+    const cmpRows = report.compare.map(item => `<tr><td>${esc(AYU()[item.index])}</td>${item.cells.map(cell => `<td>${cell.filled ? moneyCell(cell.received) : '—'}</td>`).join('')}</tr>`).join('');
+    const listRows = report.months.map(month => `<tr><td>${esc(AYU()[month.index])} ${month.year}</td><td>${month.filled ? month.nights : '—'}</td><td>${month.filled ? moneyCell(month.room) : '—'}</td><td>${month.filled ? moneyCell(month.received) : '—'}</td></tr>`).join('');
+    box.innerHTML =
+      `<div class="yr"><div class="acc"><b>฿ ${fmt2(report.avgReceived || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('received'))}</span></div><div><b>฿ ${fmt2(report.avgRoom || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('roomIncome'))}</span></div><div><b>${report.avgNights == null ? '—' : fmt2(report.avgNights)}</b><span>${esc(t('allAverage'))} · ${esc(t('nights'))}</span></div><div><b>${report.filledCount}</b><span>${esc(t('filledMonths'))}</span></div></div>` +
+      `<div class="card"><h3>${esc(t('yearCompare'))}</h3><div class="led">${yearCards}</div></div>` +
+      `<div class="card rep">` +
+      `<h3>${esc(t('monthCompare'))}</h3><table>${cmpHead}${cmpRows}</table>` +
+      `<h3>${esc(t('monthList'))}</h3><table><tr><th>${esc(t('month'))}</th><th>${esc(t('nights'))}</th><th>${esc(t('roomIncome'))}</th><th>${esc(t('received'))}</th></tr>${listRows}</table></div>`;
+    if ($('reportHint')) $('reportHint').textContent = t('reportHint');
+  }
+
+  async function saveReportPdf() {
+    if (!window.REPORT) return;
+    $('reportMsg').textContent = t('reportBuilding');
+    try {
+      const report = REPORT.build(ledgers);
+      const pages = REPORT.drawPages(report, reportLabels());
+      const bytes = REPORT.pdfFromJpegs(pages);
+      const base64 = REPORT.bytesToBase64(bytes);
+      const P = window.Capacitor && window.Capacitor.Plugins;
+      if (P && P.Filesystem) {
+        await P.Filesystem.writeFile({ path: 'reports/citygate-p111-rapor.pdf', data: base64, directory: 'DATA', recursive: true });
+        const uri = await P.Filesystem.getUri({ path: 'reports/citygate-p111-rapor.pdf', directory: 'DATA' });
+        if (P.FileOpener) await P.FileOpener.open({ filePath: uri.uri, contentType: 'application/pdf' });
+        else if (P.Share) await P.Share.share({ title: t('reportTitle'), url: uri.uri });
+        $('reportMsg').textContent = t('reportSaved');
+        return;
+      }
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'citygate-p111-rapor.pdf';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      $('reportMsg').textContent = t('reportSaved');
+    } catch (e) {
+      $('reportMsg').textContent = t('reportFail') + (e && e.message ? ': ' + e.message : '');
+    }
+  }
+
   function renderLedger() {
     const sum = LEDGER.summarize(ledger);
     $('ledSum').innerHTML = `
@@ -813,6 +875,7 @@
     if (sessionNotice) showBackup(sessionNotice, true, true);
   };
   $('refresh').onclick = refresh;
+  if ($('reportPdf')) $('reportPdf').onclick = () => saveReportPdf();
   $('ledSave').onclick = () => saveLedgerMonth(false);
   $('ledClear').onclick = () => saveLedgerMonth(true);
   $('ledMonth').onchange = () => fillLedgerForm(+$('ledMonth').value);
@@ -831,6 +894,7 @@
       lang = I18N.norm(btn.dataset.lang);
       await store.set('lang', lang);
       applyI18n();
+      if ($('reportMsg')) $('reportMsg').textContent = '';
       if (data) render();
       readLocalVersion();
     };
