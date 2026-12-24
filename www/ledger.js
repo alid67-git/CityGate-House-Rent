@@ -20,7 +20,7 @@
   }
 
   // 2024: June–December statements. January–May were not supplied.
-  // 2025: January–June statements. July–December were not supplied.
+  // 2025: January–December statements.
   // 2026: January–July from the owner workbook. August–December stay open for later entry.
   const SEEDS = {
     2024: {
@@ -49,7 +49,12 @@
         { nights: 32, room: 58356.14, elecUnits: 598.90, waterUnits: 5, statementNet: 23956.33 },
         { nights: 22, room: 26934.04, elecUnits: 367.70, waterUnits: 3, statementNet: 8786.86 },
         { nights: 10, room: 11523.09, elecUnits: 278.40, waterUnits: 5, statementNet: 3125.35 },
-        null, null, null, null, null, null
+        { nights: 25, room: 30779.02, elecUnits: 661.00, waterUnits: 5, statementNet: 9200.50 },
+        { nights: 26, room: 31657.40, elecUnits: 614.80, waterUnits: 4, statementNet: 9632.22 },
+        { nights: 18, room: 19478.52, elecUnits: 296.50, waterUnits: 4, statementNet: 5664.12 },
+        { nights: 19, room: 20725.49, elecUnits: 249.10, waterUnits: 9, statementNet: 6248.03 },
+        { nights: 39, room: 37440.00, elecUnits: 422.20, waterUnits: 5, statementNet: 10267.80 },
+        { nights: 20, room: 72423.60, elecUnits: 394.30, waterUnits: 7, statementNet: 36246.09 }
       ]
     },
     2026: {
