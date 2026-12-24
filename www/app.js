@@ -748,9 +748,10 @@
     const yearChanged = ledgerFormYear !== ledger.year;
     $('ledMonth').innerHTML = AYU().map((name, i) => `<option value="${i}">${name} ${ledger.year}</option>`).join('');
     if (ledSel !== '' && !yearChanged) $('ledMonth').value = ledSel;
+    else if (yearChanged) fillLedgerForm(0);
     else {
       const missing = sum.months.find(m => !m.filled);
-      fillLedgerForm(ledSel !== '' && yearChanged ? +ledSel : (missing ? missing.index : 0));
+      fillLedgerForm(missing ? missing.index : 0);
     }
     ledgerFormYear = ledger.year;
     $('ledNote').textContent = ledger.year + ' · ' + t('ledgerNote');
