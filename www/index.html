@@ -66,7 +66,12 @@ h2{font-size:21px;margin-bottom:12px}
 .hist b{font-size:15px}
 .hist span{color:var(--mute);font-size:13px}
 
-.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.out3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.out3 div{padding:10px}
+.out3 h3{font-size:13px}
+.out3 b{font-size:15px;white-space:nowrap}
+.out3 span{font-size:12px}
 .out div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .out h3{font-size:16px;color:var(--mute);font-weight:600;margin-bottom:6px}
 .out b{display:block;font-size:22px;color:var(--coral)}
@@ -151,7 +156,7 @@ h2{font-size:21px;margin-bottom:12px}
 .led article.open{border-color:var(--sea)}
 .led b{font-size:16px}.led .r{text-align:end;font-weight:700}
 .led span{color:var(--mute);font-size:13px}
-.led .detail{grid-column:1/-1;margin-top:6px;color:var(--ink);font-size:14px}
+.led .detail{grid-column:1/-1;margin-top:6px;color:var(--ink);font-size:14px;display:grid;gap:2px}
 .miss{color:#b45309}
 textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #loading{position:fixed;inset:0;background:rgba(5,20,28,.45);display:grid;place-items:center;color:#fff;font-weight:600;z-index:9}
@@ -218,7 +223,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <div class="stays" id="stays" style="margin-top:10px"></div>
 </section>
 
-<section><h2 data-i18n="upcoming">Önümüzdeki dönem</h2><div class="out" id="outlook"></div></section>
+<section><h2 data-i18n="upcoming">Önümüzdeki dönem</h2><div class="out out3" id="outlook"></div><div class="out" id="yearAhead" style="margin-top:10px"></div></section>
 
 <section>
 <details class="fold" id="histFold">
@@ -232,8 +237,8 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <h2 id="yrTitle">Yıl özeti</h2>
 <div class="ytabs" id="ytabs"></div>
 <div class="yr">
-<div class="acc"><b id="yNet">—</b><span data-i18n="netEstimate">net (tahmini, sana kalan)</span></div>
-<div><b id="yRev">—</b><span data-i18n="grossRent">brüt kira</span></div>
+<div class="acc"><b id="yNet">—</b><span>net (tahmini, sana kalan)</span></div>
+<div><b id="yRev">—</b><span>brüt kira</span></div>
 <div><b id="yFee">—</b><span data-i18n="mgmtShare">yönetim payı</span></div>
 <div><b id="yAdr">—</b><span data-i18n="avgNight">ort. gecelik ฿</span></div>
 <p class="hint" id="yearEmpty"></p>
@@ -241,11 +246,11 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 </section>
 
-<section><h2 data-i18n="monthlyGross">Aylık brüt kira</h2><div class="card"><div class="bars" id="bars"></div></div></section>
+<section><h2 data-i18n="monthIncome">Aylık kazanç</h2><div class="card"><div class="bars" id="bars"></div></div></section>
 
 <section>
-<h2 data-i18n="ledgerTitle">P110 ekstre gelirleri</h2>
-<p class="hint" id="ledNote" style="margin-top:-4px">Citygate Kamala P110 ekstreleri. Portal tahmini değil, ekstre netidir.</p>
+<h2 data-i18n="ledgerTitle">P111 ekstre gelirleri</h2>
+<p class="hint" id="ledNote" style="margin-top:-4px">Citygate P111 ekstreleri. Portal tahmini değil, ekstre netidir.</p>
 <div class="yr" id="ledSum"></div>
 <div class="card" style="margin-top:10px"><div class="bars" id="ledBars"></div></div>
 <div class="led" id="ledMonths" style="margin-top:10px"></div>

@@ -354,6 +354,26 @@
     if ($('helpLink')) $('helpLink').textContent = t('help');
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'));
   }
+  function monthFigures(y, m, share) {
+    const look = outlookFor(y, m);
+    if (look) return { y, m, nights: look.nights, occupancy: look.occupancy, revenue: look.revenue, net: look.net };
+    const prefix = y + '-' + pad(m) + '-';
+    const days = ((data && data.days) || []).filter(d => d.date && d.date.indexOf(prefix) === 0 && d.status);
+    const revenue = days.reduce((s, d) => s + (d.price || 0), 0);
+    const dim = new Date(y, m, 0).getDate();
+    return { y, m, nights: days.length, occupancy: dim ? days.length / dim * 100 : 0, revenue, net: Math.round(revenue * (share || 0.7)) };
+  }
+  function sumYear(year, share) {
+    let nights = 0, revenue = 0, net = 0;
+    for (let m = 1; m <= 12; m++) {
+      const fig = monthFigures(year, m, share);
+      nights += fig.nights;
+      revenue += fig.revenue;
+      net += fig.net;
+    }
+    const days = ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) ? 366 : 365;
+    return { nights, revenue, net, occupancy: days ? nights / days * 100 : 0 };
+  }
   function outlookFor(y, m) {
     const want = Object.keys(EN).find(k => EN[k] === m - 1);
     const yy = String(y).slice(2);
@@ -390,9 +410,23 @@
     $('occBar').style.width = Math.min(100, cur.occupancy) + '%';
     $('upd').textContent = t('updated') + ': ' + new Date(data.fetchedAt).toLocaleString(loc()) + (data.property ? ' · ' + data.property : '');
 
-    $('outlook').innerHTML = o.slice(1).map(x =>
-      `<div><h3>${esc(monthLabel(x.label))}</h3><b>฿ ${fmt(x.net)}</b><span>${x.nights} ${esc(t('nightsWord'))} · %${Math.round(x.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(x.revenue)}</span></div>`
-    ).join('') || `<p class="hint">${esc(t('noData'))}</p>`;
+    const ahead = [];
+    const start = new Date();
+    for (let k = 1; k <= 3; k++) {
+      const dt = new Date(start.getFullYear(), start.getMonth() + k, 1);
+      ahead.push(monthFigures(dt.getFullYear(), dt.getMonth() + 1, share));
+    }
+    $('outlook').innerHTML = ahead.map(x =>
+      `<div><h3>${esc(AYU()[x.m - 1])} ${x.y}</h3><b>฿${fmt(x.net)}</b><span>${x.nights} ${esc(t('nightsWord'))} · %${Math.round(x.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(x.revenue)}</span></div>`
+    ).join('');
+    const endYear = start.getFullYear();
+    const till = (o || []).find(x => x.label === 'Till Year End');
+    const tillCard = till || sumYear(endYear, share);
+    const nextYear = sumYear(endYear + 1, share);
+    const endTitle = lang === 'en' ? t('yearEndThrough') + ' ' + endYear : endYear + ' ' + t('yearEndThrough');
+    $('yearAhead').innerHTML =
+      `<div><h3>${esc(endTitle)}</h3><b>฿ ${fmt(tillCard.net)}</b><span>${tillCard.nights} ${esc(t('nightsWord'))} · %${Math.round(tillCard.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(tillCard.revenue)}</span></div>` +
+      `<div><h3>${endYear + 1} ${esc(t('yearSummaryShort'))}</h3><b>฿ ${fmt(nextYear.net)}</b><span>${nextYear.nights} ${esc(t('nightsWord'))} · %${Math.round(nextYear.occupancy)}</span><span>${esc(t('grossWord'))} ฿${fmt(nextYear.revenue)}</span></div>`;
 
     const years = Object.keys(data.revenue || {});
     ['2024', '2025', '2026', String(new Date().getFullYear())].forEach(y => { if (!years.includes(y)) years.push(y); });
@@ -401,27 +435,32 @@
     if (!selYear || !years.includes(selYear)) selYear = years.includes(String(now.getFullYear())) ? String(now.getFullYear()) : years[0];
     $('ytabs').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === selYear}">${esc(y)}</button>`).join('');
     const yr = yearMonths(selYear);
-    const rev = yr.year || yr.months.reduce((s, v) => s + v, 0);
-    const net = rev * share;
+    const combined = selYear === '2026' ? LEDGER.combineYear(ledger, yr.months, share) : null;
+    const rev = combined ? combined.income : (yr.year || yr.months.reduce((s, v) => s + v, 0));
+    const net = combined ? combined.net : rev * share;
+    const monthIncome = combined ? combined.months.map(m => m.income) : yr.months;
     const adr = ((data.adr || {})[selYear] || {}).year || 0;
     $('yrTitle').textContent = (selYear || '') + ' ' + t('yearSummary');
     $('yNet').textContent = '฿ ' + fmt(net);
     $('yRev').textContent = '฿ ' + fmt(rev);
-    $('yFee').textContent = '฿ ' + fmt(rev - net) + ' (%' + Math.round((1 - share) * 100) + ')';
+    $('yFee').textContent = '฿ ' + fmt(rev - net) + (combined ? '' : ' (%' + Math.round((1 - share) * 100) + ')');
     $('yAdr').textContent = adr ? fmt(adr) : '—';
+    const revLabel = document.querySelector('#yRev + span');
+    const netLabel = document.querySelector('#yNet + span');
+    if (revLabel) revLabel.textContent = combined ? t('totalIncome') : t('grossRent');
+    if (netLabel) netLabel.textContent = combined ? t('netLeft') : t('netEstimate');
     if ($('yearEmpty')) $('yearEmpty').textContent = rev ? '' : t('noYearData');
     if ($('yearEntered')) {
-      if (selYear === '2026') {
-        const led = LEDGER.summarize(ledger);
-        $('yearEntered').textContent = t('enteredSummary') + ': ' + t('enteredNet') + ' ฿' + fmt2(led.received) + ' · ' + t('roomIncome') + ' ฿' + fmt2(led.room);
+      if (combined) {
+        $('yearEntered').textContent = t('totalIncomeHint') + ' ' + t('yourShareHint') + ' ' + t('enteredSummary') + ': ' + t('enteredNet') + ' ฿' + fmt2(combined.enteredNet) + ' · ' + t('roomIncome') + ' ฿' + fmt2(combined.enteredIncome) + '. ' + t('portalGrossHint') + ' ฿' + fmt(yr.year || 0) + '.';
       } else {
         $('yearEntered').textContent = t('noEnteredYear');
       }
     }
 
-    const mx = Math.max(1, ...yr.months);
-    $('bars').innerHTML = yr.months.map((v, i) =>
-      `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY()[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">฿${fmt(v)}</span></div>`
+    const mx = Math.max(1, ...monthIncome);
+    $('bars').innerHTML = monthIncome.map((v, i) =>
+      `<div class="bar${String(now.getFullYear()) === selYear && i === now.getMonth() ? ' cur' : ''}"><span class="m">${AY()[i]}</span><div class="t"><i style="width:${v / mx * 100}%"></i></div><span class="v">${v ? '฿' + fmt(v) : '—'}</span></div>`
     ).join('') || `<p class="hint">${esc(t('noData'))}</p>`;
 
     renderPayouts();
@@ -678,7 +717,7 @@
       if (!m.filled) return `<article data-led="${m.index}"><b>${AYU()[m.index]}</b><span class="r">—</span><span>${esc(t('ledgerEmpty'))}</span><span></span></article>`;
       const diff = m.diff;
       const warn = diff != null && Math.abs(diff) >= 0.02;
-      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${AYU()[m.index]}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} ${esc(t('nightsWord'))} · %${Math.round((m.occupancy || 0) * 100)} ${esc(t('occupancy'))}</span><span style="text-align:end">฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail">฿${fmt2(m.expenses)} · Citygate ฿${fmt2(m.citygate)} · ฿${fmt2(m.owner)} · ฿${fmt2(m.tax)} · ฿${fmt2(m.net)}${m.statementNet != null ? ' · ฿' + fmt2(m.statementNet) : ''}${warn ? ' · <span class="miss">฿' + fmt2(diff) + '</span>' : ''}</div>` : ''}</article>`;
+      return `<article data-led="${m.index}" class="${openLed === m.index ? 'open' : ''}"><b>${AYU()[m.index]}</b><span class="r">฿ ${fmt2(m.received)}</span><span>${m.nights} ${esc(t('nightsWord'))} · %${Math.round((m.occupancy || 0) * 100)} ${esc(t('occupancy'))}</span><span style="text-align:end">${esc(t('roomIncome'))} ฿${fmt2(m.room)}</span>${openLed === m.index ? `<div class="detail"><span>${esc(t('received'))}: ฿${fmt2(m.received)}</span><span>${esc(t('roomIncome'))}: ฿${fmt2(m.room)}</span><span>${esc(t('expenses'))}: ฿${fmt2(m.expenses)}</span><span>${esc(t('citygateShare'))}: ฿${fmt2(m.citygate)}</span><span>${esc(t('ownerShare'))}: ฿${fmt2(m.owner)}</span><span>${esc(t('withholding'))}: ฿${fmt2(m.tax)}</span><span>${esc(t('calculatedNet'))}: ฿${fmt2(m.net)}</span>${m.statementNet != null ? `<span>${esc(t('enteredNet'))}: ฿${fmt2(m.statementNet)}</span>` : ''}${warn ? `<span class="miss">${esc(t('difference'))}: ฿${fmt2(diff)}</span>` : ''}</div>` : ''}</article>`;
     }).join('');
     const ledSel = $('ledMonth').value;
     $('ledMonth').innerHTML = AYU().map((name, i) => `<option value="${i}">${name} 2026</option>`).join('');
