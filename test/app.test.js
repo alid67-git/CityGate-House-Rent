@@ -201,6 +201,7 @@ close(combined.income, 345966.5 + 51106, 'year total adds portal income for mont
 assert(I18N.t('tr', 'threeMonths') === 'Üç ay' && I18N.t('en', 'threeMonths') === 'Three months' && I18N.t('th', 'threeMonths') === 'สามเดือน', 'three-month summary label exists in each language');
 assert(!I18N.STR.tr.backupWhen && !I18N.STR.en.backupWhen && !I18N.STR.th.backupWhen, 'phone backup date line is not shown');
 assert(I18N.t('en', 'settings') === 'Settings' && I18N.t('th', 'calendar') === 'ปฏิทิน' && I18N.t('tr', 'logout') === 'Çıkış', 'settings strings exist in Turkish, English, and Thai');
+assert(I18N.t('tr', 'backToData') === 'Kayıtlı verilere dön' && I18N.t('tr', 'login') === 'Giriş yap', 'session warning can open sign-in');
 assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'every Turkish string has English and Thai');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },

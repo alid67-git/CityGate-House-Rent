@@ -61,8 +61,11 @@ h2{font-size:21px;margin-bottom:12px}
 .kpis b{display:block;font-size:21px}
 .kpis span{font-size:13px;opacity:.85}
 .upd{font-size:13px;opacity:.75;margin-top:14px}
-.bak{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.14);font-size:13px;line-height:1.35}
+.bak{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.14);font-size:13px;line-height:1.35;display:grid;gap:8px}
+.bak.hide{display:none}
 .bak.offline{background:rgba(255,180,80,.28)}
+.bak button{min-height:44px;border:0;border-radius:12px;background:#fff;color:var(--sea);font-weight:700}
+#loginBack{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;min-height:44px}
 .hist{display:grid;gap:10px}
 .hist article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
 .hist article.new{border-left:4px solid #2f9e44}
@@ -194,6 +197,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <button type="button" data-lang="th" aria-pressed="false">ไทย</button>
 </div>
 <button class="primary" type="submit" data-i18n="login">Giriş yap</button>
+<button class="hide" type="button" id="loginBack" data-i18n="backToData">Kayıtlı verilere dön</button>
 <div class="err" id="lerr"></div>
 <p class="hint" style="color:#cfe4ec" data-i18n="passwordNote">Şifren yalnızca Club Miracle'a gönderilir; başka hiçbir sunucuya gitmez.</p>
 <p class="hint" id="loginVer" style="color:#cfe4ec"></p>
@@ -215,7 +219,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <div><b id="kRev">—</b><span data-i18n="gross">brüt ฿</span></div>
 </div>
 <div class="upd" id="upd"></div>
-<div class="bak hide" id="bak"></div>
+<div class="bak hide" id="bak"><span id="bakMsg"></span><button type="button" id="bakLogin" class="hide" data-i18n="login">Giriş yap</button></div>
 </div></header>
 
 <main>
