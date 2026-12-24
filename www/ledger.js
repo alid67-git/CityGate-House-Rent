@@ -1,4 +1,4 @@
-// 2026 statement ledger for Citygate Kamala P110.
+// 2026 statement ledger for Citygate P111.
 // Inputs come from the monthly Rental Details sheets; the rest follows the owner workbook.
 (function (root) {
   const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -14,7 +14,7 @@
 
   // Yellow cells from Tayland_Ev_Gelirleri_2026. August–December were still empty in that file.
   const SEED = {
-    property: 'P110',
+    property: 'P111',
     year: 2026,
     source: 'Citygate aylık Rental Details ekstreleri',
     months: [
@@ -132,6 +132,23 @@
     };
   }
 
-  const api = { AY, RATES, SEED, round2, calcMonth, seedLedger, mergeLedger, summarize, hasStatement, normalizeMonth, daysInMonth };
+  function combineYear(ledger, portalMonths, share) {
+    const sum = summarize(ledger);
+    const ratio = share > 0 ? share : 0.7;
+    const months = sum.months.map((m, i) => {
+      if (m.filled) return { income: m.room || 0, net: m.received || 0, source: 'statement' };
+      const income = Number((portalMonths || [])[i]) || 0;
+      return { income, net: round2(income * ratio), source: income ? 'portal' : '' };
+    });
+    return {
+      months,
+      income: round2(months.reduce((s, m) => s + m.income, 0)),
+      net: round2(months.reduce((s, m) => s + m.net, 0)),
+      enteredIncome: sum.room,
+      enteredNet: sum.received
+    };
+  }
+
+  const api = { AY, RATES, SEED, round2, calcMonth, seedLedger, mergeLedger, summarize, combineYear, hasStatement, normalizeMonth, daysInMonth };
   if (typeof module !== 'undefined') module.exports = api; else root.LEDGER = api;
 })(this);

@@ -194,6 +194,10 @@ assert(stayDiff.some(e => e.type === 'new' && e.stay.checkin === '2027-02-01'), 
 assert(BACKUP.payoutMonths(nextPull.payouts).join(',') === '2027-01,2026-12', 'backup lists report months');
 assert(BACKUP.mergeHistory([{ type: 'new' }], stayDiff, 2).length === 2, 'history keeps the newest events');
 assert(BACKUP.pdfKey(nextPull.payouts[0]) === BACKUP.pdfKey({ start: '01/01/2027', document: 'Jan', links: ['/r.pdf'] }), 'pdf key is stable');
+assert(I18N.t('tr', 'ledgerTitle') === 'P111 ekstre gelirleri' && I18N.t('en', 'ledgerTitle') === 'P111 statement income', 'statement section is named P111');
+const combined = LEDGER.combineYear(LEDGER.seedLedger(), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51106], 35774 / 51106);
+close(combined.enteredIncome, 345966.5, 'entered room income stays in the year total');
+close(combined.income, 345966.5 + 51106, 'year total adds portal income for months without a statement');
 assert(I18N.t('en', 'settings') === 'Settings' && I18N.t('th', 'calendar') === 'ปฏิทิน' && I18N.t('tr', 'logout') === 'Çıkış', 'settings strings exist in Turkish, English, and Thai');
 assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'every Turkish string has English and Thai');
 const gapDays = [
