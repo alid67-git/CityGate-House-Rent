@@ -35,7 +35,7 @@ const TEXT = {
       ['Yıl görünümü', 'Takvimin altında yıl sonuna kadar ve sonraki yıl için rezerve gece, doluluk, brüt kira ve sana kalan net durur.'],
       ['Yıl özeti', '2024, 2025 ve 2026 sekmeleri seçilen yılın toplam gelirini gösterir. Ekstresi olan aylarda oda geliri ve ekstre neti kullanılır.'],
       ['Ödeme raporları', 'PDF raporu bu bölümden açılır. Bir kez açılan rapor telefona kaydolur ve internet yokken de açılır.'],
-      ['Rapor', 'Yıllar sütun, halka ve çizgi grafikle karşılaştırılır. Aynı ay yıllar arasında renkli tabloda durur. Tüm aylar alt alta sıralanır. Ortalama, yalnızca ekstresi olan aylardan hesaplanır. PDF raporu al aynı rakamları PDF yapar.'],
+      ['Rapor', 'Yıllar sütun, halka ve çizgi grafikle karşılaştırılır. Aynı ay yıllar arasında renkli tabloda durur. Tüm aylar alt alta sıralanır. 2026’da kazanç olmayan aylar boş kalır. Aralık 2026 henüz bitmediyse portalın şu anki neti yıldızla eklenir. PDF raporu al aynı rakamları PDF yapar.'],
       ['P111 ekstre gelirleri', 'Yıl özetinde seçilen yılın ekstreleridir. 2024 için Haziran–Aralık, 2025 için Ocak–Aralık, 2026 için Ocak–Temmuz kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.'],
       ['Rezervasyon geçmişi', 'Liste kapalı durur. Başlığa basınca aşağı açılır. Yeni, değişen veya silinen kaydın yapıldığı gün üstte vurgulanır.'],
       ['Ayarlar', 'Dil Türkçe, English veya ไทย seçilir. Yardım, destek ve sürüm bilgisi ayarlardadır. Çıkış da ayarlardadır. Tanı bilgisi şifre içermez.']
@@ -49,7 +49,7 @@ const TEXT = {
       ['Year view', 'Under the calendar, booked nights, occupancy, gross rent, and your net sit for the rest of the year and for the next year.'],
       ['Year summary', 'The 2024, 2025, and 2026 tabs show that year’s total income. Months with a statement use room income and the statement net.'],
       ['Payment reports', 'Open the PDF from this section. A report opened once is saved on the phone and can be opened offline.'],
-      ['Report', 'Years are compared with bar, donut, and line charts. The same month sits in a colored table across years. Every month is listed in order. The average uses only months that have a statement. Get PDF report saves the same figures.'],
+      ['Report', 'Years are compared with bar, donut, and line charts. The same month sits in a colored table across years. Every month is listed in order. Months in 2026 with no earnings stay empty. While December 2026 is unfinished, the current portal net is added with a star. Get PDF report saves the same figures.'],
       ['P111 statement income', 'This section shows the statements for the year selected in the year summary. June–December 2024, January–December 2025, and January–July 2026 are already saved. Tap a month card once to open the details, and tap it again to close them.'],
       ['Booking history', 'The list stays closed. Tap the title to open it downward. The day a new, changed, or removed booking was recorded is highlighted at the top of the row.'],
       ['Settings', 'Choose Türkçe, English, or ไทย. Help, support, and the version are in Settings. Sign out is also in Settings. Diagnostic details do not include the password.']
@@ -63,7 +63,7 @@ const TEXT = {
       ['มุมมองปี', 'ใต้ปฏิทินแสดงคืนที่จอง อัตราเข้าพัก ค่าเช่ารวม และยอดสุทธิของคุณจนสิ้นปีและของปีถัดไป'],
       ['สรุปปี', 'แท็บ 2024 2025 และ 2026 แสดงรายได้รวมของปีที่เลือก เดือนที่มีใบแจ้งยอดใช้รายได้ห้องและยอดสุทธิของใบแจ้งยอด'],
       ['รายงานการจ่ายเงิน', 'เปิด PDF จากส่วนนี้ รายงานที่เปิดครั้งหนึ่งจะถูกบันทึกในโทรศัพท์และเปิดได้เมื่อออฟไลน์'],
-      ['รายงาน', 'เปรียบเทียบปีด้วยกราฟแท่ง กราฟวง และกราฟเส้น เดือนเดียวกันของแต่ละปีอยู่ในตารางสี ทุกเดือนเรียงจากบนลงล่าง ค่าเฉลี่ยใช้เฉพาะเดือนที่มีใบแจ้งยอด ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน'],
+      ['รายงาน', 'เปรียบเทียบปีด้วยกราฟแท่ง กราฟวง และกราฟเส้น เดือนเดียวกันของแต่ละปีอยู่ในตารางสี ทุกเดือนเรียงจากบนลงล่าง เดือนในปี 2026 ที่ไม่มีรายได้จะว่างไว้ ขณะที่ธันวาคม 2026 ยังไม่จบ ยอดสุทธิจากพอร์ทัลตอนนี้จะถูกเพิ่มพร้อมดอกจัน ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน'],
       ['รายได้ใบแจ้งยอด P111', 'ส่วนนี้แสดงใบแจ้งยอดของปีที่เลือกในสรุปปี บันทึกมิถุนายน–ธันวาคม 2024 มกราคม–ธันวาคม 2025 และมกราคม–กรกฎาคม 2026 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด'],
       ['ประวัติการจอง', 'รายการปิดไว้ กดหัวข้อเพื่อเปิดลงด้านล่าง วันที่บันทึกการจองใหม่ การเปลี่ยน หรือการลบถูกเน้นไว้ด้านบนของแถว'],
       ['ตั้งค่า', 'เลือก Türkçe, English หรือ ไทย ช่วยเหลือ การสนับสนุน และเวอร์ชันอยู่ในตั้งค่า ออกจากระบบอยู่ในตั้งค่า ข้อมูลวินิจฉัยไม่มีรหัสผ่าน']

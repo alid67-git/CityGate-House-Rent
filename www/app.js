@@ -714,18 +714,46 @@
     $('ledStmt').value = m.statementNet == null ? '' : m.statementNet;
   }
 
+  function reportShare() {
+    const cur = ((data && data.outlook) || [])[0] || {};
+    return cur.revenue > 0 && cur.net > 0 ? cur.net / cur.revenue : 0.7;
+  }
+
+  function reportLive() {
+    const year = 2026, index = 11;
+    const statement = ledgers[year] && LEDGER.summarize(ledgers[year]).months[index];
+    if (statement && statement.filled) return null;
+    if (!data) return null;
+    const hasOutlook = !!outlookFor(year, index + 1);
+    const hasDays = ((data.days) || []).some(day => String(day.date || '').indexOf('2026-12-') === 0);
+    const portalMonth = Number(((((data.revenue) || {})[2026] || {}).months || [])[index]) || 0;
+    if (!hasOutlook && !hasDays && !portalMonth) return null;
+    const fig = monthFigures(year, index + 1, reportShare());
+    const room = fig.revenue || portalMonth || 0;
+    const received = hasOutlook || fig.revenue ? fig.net : Math.round(room * reportShare());
+    return {
+      months: [{
+        year, index,
+        nights: fig.nights || 0,
+        occupancy: (fig.occupancy || 0) / 100,
+        room,
+        received
+      }]
+    };
+  }
+
   function reportLabels() {
     return {
       locale: loc(),
       title: t('reportTitle'),
       reportName: 'Citygate P111 · ' + t('reportTitle'),
-      subtitle: t('reportHint'),
+      subtitle: reportLive() ? t('reportHint') + ' ' + t('reportPartial') : t('reportHint'),
       generated: new Date().toLocaleDateString(loc()),
       chartBars: t('reportBars'),
       chartTrend: t('reportTrend'),
       chartShare: t('reportShare'),
-      heatNote: t('reportHeat'),
-      avgNote: t('reportAvgNote'),
+      heatNote: reportLive() ? t('reportHeat') + ' ' + t('reportPartial') : t('reportHeat'),
+      avgNote: reportLive() ? t('reportAvgPartial') : t('reportAvgNote'),
       monthShort: AY(),
       yearsTitle: t('yearCompare'),
       monthCompare: t('monthCompare'),
@@ -733,7 +761,7 @@
       allAvg: t('allAverage'),
       year: t('yearWord'),
       month: t('month'),
-      months: t('filledMonths'),
+      months: reportLive() ? t('reportMonths') : t('filledMonths'),
       net: t('received'),
       room: t('roomIncome'),
       nights: t('nights'),
@@ -836,23 +864,23 @@
   function renderReport() {
     const box = $('reportBody');
     if (!box || !window.REPORT) return;
-    const report = REPORT.build(ledgers);
+    const report = REPORT.build(ledgers, reportLive());
     const maxNet = Math.max(1, ...report.months.filter(m => m.filled).map(m => m.received || 0));
     const occ = report.occupancy == null ? '—' : '%' + Math.round(report.occupancy * 100);
-    const yearCards = report.years.map(year => `<article class="ryear" data-year="${year.year}"><b>${year.year}</b><span class="r">${moneyCell(year.filledCount ? year.received : null)}</span><span>${year.filledCount} ${esc(t('filledMonths'))} · ${year.filledCount ? year.nights : '—'} ${esc(t('nightsWord'))} · ${year.occupancy == null ? '—' : '%' + Math.round(year.occupancy * 100)}</span><span style="text-align:end">${esc(t('roomIncome'))} ${moneyCell(year.filledCount ? year.room : null)}</span><span>${esc(t('monthAverage'))}</span><span style="text-align:end">${moneyCell(year.avgReceived)}</span></article>`).join('');
+    const yearCards = report.years.map(year => `<article class="ryear" data-year="${year.year}"><b>${year.year}</b><span class="r">${moneyCell(year.filledCount ? year.received : null)}${year.partial ? '*' : ''}</span><span>${year.filledCount} ${esc(report.partialCount ? t('reportMonths') : t('filledMonths'))} · ${year.filledCount ? year.nights : '—'} ${esc(t('nightsWord'))} · ${year.occupancy == null ? '—' : '%' + Math.round(year.occupancy * 100)}</span><span style="text-align:end">${esc(t('roomIncome'))} ${moneyCell(year.filledCount ? year.room : null)}</span><span>${esc(t('monthAverage'))}</span><span style="text-align:end">${moneyCell(year.avgReceived)}</span></article>`).join('');
     const shareLegend = report.years.map(year => {
       const pct = Math.round(((year.received || 0) / (report.received || 1)) * 100);
-      return `<span><i style="background:${YEAR_TONE[year.year]}"></i>${year.year} · ${moneyCell(year.received)} · %${pct}</span>`;
+      return `<span><i style="background:${YEAR_TONE[year.year]}"></i>${year.year} · ${moneyCell(year.received)}${year.partial ? '*' : ''} · %${pct}</span>`;
     }).join('');
     const cmpHead = `<tr><th>${esc(t('month'))}</th>${report.years.map(year => `<th>${year.year}</th>`).join('')}</tr>`;
     const cmpRows = report.compare.map(item => `<tr><td>${esc(AYU()[item.index])}</td>${item.cells.map(cell => {
       const tone = heatTone(cell.filled ? cell.received : null, maxNet);
-      const text = cell.filled ? moneyCell(cell.received) : '—';
+      const text = cell.filled ? moneyCell(cell.received) + (cell.partial ? '*' : '') : '—';
       return `<td><i style="background:${tone.bg};color:${tone.ink}">${text}</i></td>`;
     }).join('')}</tr>`).join('');
     const listRows = report.months.map(month => {
       const bar = month.filled ? `<span class="mbar"><i style="width:${Math.round((month.received || 0) / maxNet * 100)}%;background:${YEAR_TONE[month.year]}"></i></span>` : '';
-      return `<tr><td>${esc(AYU()[month.index])} ${month.year}${bar}</td><td>${month.filled ? month.nights : '—'}</td><td>${month.filled ? moneyCell(month.room) : '—'}</td><td>${month.filled ? moneyCell(month.received) : '—'}</td></tr>`;
+      return `<tr><td>${esc(AYU()[month.index])} ${month.year}${month.partial ? ' *' : ''}${bar}</td><td>${month.filled ? month.nights : '—'}</td><td>${month.filled ? moneyCell(month.room) : '—'}</td><td>${month.filled ? moneyCell(month.received) + (month.partial ? '*' : '') : '—'}</td></tr>`;
     }).join('');
     box.innerHTML =
       `<div class="rkpis"><div><span>${esc(t('allTotal'))} · ${esc(t('received'))}</span><b>฿ ${fmt2(report.received || 0)}</b></div><div><span>${esc(t('roomIncome'))}</span><b>฿ ${fmt2(report.room || 0)}</b></div><div><span>${esc(t('nights'))}</span><b>${report.nights}</b></div><div><span>${esc(t('occupancy'))}</span><b>${occ}</b></div></div>` +
@@ -862,15 +890,16 @@
       `<div class="card rchart"><h3>${esc(t('reportTrend'))}</h3>${trendChart(report)}<div class="rlegend">${report.years.map(year => `<span><i style="background:${YEAR_TONE[year.year]}"></i>${year.year}</span>`).join('')}</div></div>` +
       `<div class="card rep heat"><h3>${esc(t('monthCompare'))}</h3><table>${cmpHead}${cmpRows}</table><p class="hint">${esc(t('reportHeat'))}</p></div>` +
       `<div class="card rep"><h3>${esc(t('monthList'))}</h3><table><tr><th>${esc(t('month'))}</th><th>${esc(t('nights'))}</th><th>${esc(t('roomIncome'))}</th><th>${esc(t('received'))}</th></tr>${listRows}</table></div>` +
-      `<div class="yr ravg"><div class="acc"><b>฿ ${fmt2(report.avgReceived || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('received'))}</span></div><div><b>฿ ${fmt2(report.avgRoom || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('roomIncome'))}</span></div><div><b>${report.avgNights == null ? '—' : fmt2(report.avgNights)}</b><span>${esc(t('allAverage'))} · ${esc(t('nights'))}</span></div><div><b>${report.filledCount}</b><span>${esc(t('filledMonths'))}</span></div></div>`;
-    if ($('reportHint')) $('reportHint').textContent = t('reportHint');
+      `<div class="yr ravg"><div class="acc"><b>฿ ${fmt2(report.avgReceived || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('received'))}</span></div><div><b>฿ ${fmt2(report.avgRoom || 0)}</b><span>${esc(t('allAverage'))} · ${esc(t('roomIncome'))}</span></div><div><b>${report.avgNights == null ? '—' : fmt2(report.avgNights)}</b><span>${esc(t('allAverage'))} · ${esc(t('nights'))}</span></div><div><b>${report.filledCount}</b><span>${esc(report.partialCount ? t('reportMonths') : t('filledMonths'))}</span></div></div>` +
+      (report.partialCount ? `<p class="hint">${esc(t('reportPartial'))}</p>` : '');
+    if ($('reportHint')) $('reportHint').textContent = report.partialCount ? t('reportHint') + ' ' + t('reportPartial') : t('reportHint');
   }
 
   async function saveReportPdf() {
     if (!window.REPORT) return;
     $('reportMsg').textContent = t('reportBuilding');
     try {
-      const report = REPORT.build(ledgers);
+      const report = REPORT.build(ledgers, reportLive());
       const pages = REPORT.drawPages(report, reportLabels());
       const bytes = REPORT.pdfFromJpegs(pages);
       const base64 = REPORT.bytesToBase64(bytes);
