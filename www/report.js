@@ -36,7 +36,9 @@
       months: sum.months.map(m => ({
         year: sum.year,
         index: m.index,
+        days: m.days,
         filled: m.filled,
+        partial: false,
         nights: m.filled ? m.nights : null,
         occupancy: m.filled ? occupancyOf(m.nights, m.days) : null,
         room: m.filled ? m.room : null,
@@ -47,9 +49,53 @@
     };
   }
 
-  function build(ledgers) {
+  function recount(block) {
+    const filled = block.months.filter(m => m.filled);
+    const days = filled.reduce((s, m) => s + (m.days || 0), 0);
+    const count = filled.length;
+    const nights = filled.reduce((s, m) => s + (m.nights || 0), 0);
+    const room = round2(filled.reduce((s, m) => s + (m.room || 0), 0));
+    const received = round2(filled.reduce((s, m) => s + (m.received || 0), 0));
+    block.filledCount = count;
+    block.statementCount = filled.filter(m => !m.partial).length;
+    block.nights = nights;
+    block.days = days;
+    block.occupancy = occupancyOf(nights, days);
+    block.room = room;
+    block.received = received;
+    block.adr = nights ? round2(room / nights) : null;
+    block.avgNights = count ? round2(nights / count) : null;
+    block.avgRoom = count ? round2(room / count) : null;
+    block.avgReceived = count ? round2(received / count) : null;
+    block.partial = filled.some(m => m.partial);
+  }
+
+  function applyLive(blocks, live) {
+    ((live && live.months) || []).forEach(item => {
+      const block = blocks.find(year => year.year === +item.year);
+      const month = block && block.months[item.index];
+      if (!month || month.filled) return;
+      const nights = Number(item.nights) || 0;
+      const room = round2(item.room || 0);
+      const received = round2(item.received || 0);
+      if (!nights && !room && !received && item.received == null && item.room == null) return;
+      month.filled = true;
+      month.partial = true;
+      month.nights = nights;
+      month.room = room;
+      month.received = received;
+      month.occupancy = item.occupancy == null ? occupancyOf(nights, month.days) : Math.min(1, Math.max(0, Number(item.occupancy) || 0));
+      month.citygate = null;
+      month.tax = null;
+    });
+    blocks.forEach(recount);
+  }
+
+  function build(ledgers, live) {
     const years = [2024, 2025, 2026];
     const blocks = years.map(year => yearBlock((ledgers && ledgers[year]) || ledgerApi().seedLedger(year)));
+    blocks.forEach(recount);
+    applyLive(blocks, live);
     const months = [];
     blocks.forEach(block => block.months.forEach(month => months.push(month)));
     const filled = months.filter(m => m.filled);
@@ -64,12 +110,13 @@
         cells: blocks.map(block => {
           const month = block.months[index];
           return month.filled
-            ? { filled: true, nights: month.nights, room: month.room, received: month.received }
-            : { filled: false, nights: null, room: null, received: null };
+            ? { filled: true, partial: !!month.partial, nights: month.nights, room: month.room, received: month.received }
+            : { filled: false, partial: false, nights: null, room: null, received: null };
         })
       })),
       months,
       filledCount: filled.length,
+      partialCount: filled.filter(m => m.partial).length,
       nights,
       room,
       received,
@@ -320,7 +367,7 @@
         year.filledCount ? String(year.nights) : '—',
         year.occupancy == null ? '—' : '%' + Math.round(year.occupancy * 100),
         money(year.filledCount ? year.room : null, labels.locale),
-        money(year.filledCount ? year.received : null, labels.locale),
+        money(year.filledCount ? year.received : null, labels.locale) + (year.partial ? '*' : ''),
         money(year.avgReceived, labels.locale)
       ], yearW, i % 2 ? '#f7fbfc' : '#ffffff', ['#0c2430', null, null, null, null, YEAR_COLOR[year.year], null]);
     });
@@ -413,7 +460,7 @@
       font(16, '500');
       ctx.fillStyle = '#5b7380';
       const pct = Math.round(((year.received || 0) / shareTotal) * 100);
-      ctx.fillText('฿ ' + money(year.received, labels.locale) + ' · ' + year.filledCount + ' ' + labels.months + ' · %' + pct, margin + 390, ly + 16);
+      ctx.fillText('฿ ' + money(year.received, labels.locale) + (year.partial ? '*' : '') + ' · ' + year.filledCount + ' ' + labels.months + ' · %' + pct, margin + 390, ly + 16);
     });
     y += 250;
 
@@ -494,7 +541,7 @@
         ctx.fill();
         font(17, '700');
         ctx.fillStyle = heat[i].ink;
-        const text = cell.filled ? money(cell.received, labels.locale) : '—';
+        const text = cell.filled ? money(cell.received, labels.locale) + (cell.partial ? '*' : '') : '—';
         ctx.fillText(text, x + cmpW[1] - 32 - ctx.measureText(text).width, y + 29);
       });
       y += 46;
@@ -532,11 +579,11 @@
       }
       const bg = month.filled ? (index % 2 ? '#f7fbfc' : '#ffffff') : '#f4f7f8';
       tableRow([
-        labels.monthNames[month.index],
+        labels.monthNames[month.index] + (month.partial ? ' *' : ''),
         month.filled ? String(month.nights) : '—',
         month.filled && month.occupancy != null ? '%' + Math.round(month.occupancy * 100) : '—',
         month.filled ? money(month.room, labels.locale) : '—',
-        month.filled ? money(month.received, labels.locale) : '—',
+        month.filled ? money(month.received, labels.locale) + (month.partial ? '*' : '') : '—',
         ''
       ], listW, bg, month.filled ? null : ['#8aa0aa', '#8aa0aa', '#8aa0aa', '#8aa0aa', '#8aa0aa', '#8aa0aa']);
       if (month.filled) {

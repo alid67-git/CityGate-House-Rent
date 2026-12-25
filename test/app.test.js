@@ -64,6 +64,18 @@ assert(report.months[5].received === 1964.48 && report.months[18].received === 9
 assert(report.filledCount === 26, 'report average uses 26 statement months');
 close(report.received, 526785.43, 'report total net');
 close(report.avgReceived, 20260.98, 'average net ignores empty months');
+assert(!report.compare[11].cells[2].filled && !report.months[35].filled, 'December 2026 stays empty until portal figures are supplied');
+assert(!report.months[31].filled && !report.months[32].filled && !report.months[33].filled && !report.months[34].filled, 'August through November 2026 stay empty');
+const withDecember = REPORT.build(LEDGER.mergeLedgers(null), { months: [{ year: 2026, index: 11, nights: 12, occupancy: 0.4, room: 24000, received: 9000 }] });
+assert(withDecember.months[35].filled && withDecember.months[35].partial && withDecember.months[35].received === 9000, 'December 2026 enters the report from the current portal net');
+assert(!withDecember.months[31].filled && !withDecember.compare[7].cells[2].filled, 'empty 2026 months stay empty when December is added');
+close(withDecember.years[2].received, 175011.49, '2026 report net includes the open December amount');
+close(withDecember.received, 535785.43, 'report total includes the open December amount');
+assert(withDecember.filledCount === 27 && withDecember.partialCount === 1 && withDecember.years[2].filledCount === 8, 'December counts as an open report month');
+const decemberStatement = LEDGER.mergeLedgers(null);
+decemberStatement[2026].months[11] = { nights: 8, room: 10000, elecUnits: 1, waterUnits: 1, statementNet: 1200 };
+const closedDecember = REPORT.build(decemberStatement, { months: [{ year: 2026, index: 11, nights: 12, occupancy: 0.4, room: 24000, received: 9000 }] });
+assert(closedDecember.months[35].filled && !closedDecember.months[35].partial && closedDecember.months[35].received === 1200, 'a December statement replaces the portal amount');
 const pdf = REPORT.pdfFromJpegs([{ width: 8, height: 8, jpeg: Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]) }]);
 assert(String.fromCharCode(pdf[0], pdf[1], pdf[2], pdf[3], pdf[4]) === '%PDF-', 'report PDF starts with a PDF header');
 assert(Buffer.from(pdf).includes(Buffer.from('/DCTDecode')), 'report PDF stores the page image');
