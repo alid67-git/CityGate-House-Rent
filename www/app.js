@@ -470,15 +470,7 @@
     if (revLabel) revLabel.textContent = combined ? t('totalIncome') : t('grossRent');
     if (netLabel) netLabel.textContent = combined ? t('netLeft') : t('netEstimate');
     if ($('yearEmpty')) $('yearEmpty').textContent = rev ? '' : t('noYearData');
-    if ($('yearEntered')) {
-      if (combined) {
-        $('yearEntered').textContent = t('totalIncomeHint') + ' ' + t('yourShareHint') + ' ' + t('enteredSummary') + ': ' + t('enteredNet') + ' ฿' + fmt2(combined.enteredNet) + ' · ' + t('roomIncome') + ' ฿' + fmt2(combined.enteredIncome) + '. ' + t('portalGrossHint') + ' ฿' + fmt(yr.year || 0) + '.';
-      } else {
-        $('yearEntered').textContent = t('noEnteredYear');
-      }
-    }
 
-    renderPayouts();
     renderCalendar();
     renderLedger();
     renderReport();
@@ -531,7 +523,6 @@
       clearSession();
       render();
       show('app');
-      prefetchReports(data.payouts);
     } catch (e) {
       if ((e.message === 'SESSION' || e.message === 'LOGIN') && data) {
         render();
@@ -581,31 +572,6 @@
   function showDate(s) {
     const iso = looseIso(s);
     return iso ? trDate(iso) : (s || '');
-  }
-
-  function renderPayouts() {
-    const rows = (data.payouts || []).map((p, i) => ({ p, i }));
-    rows.sort((a, b) => (looseIso(b.p.start) || b.p.start || '').localeCompare(looseIso(a.p.start) || a.p.start || ''));
-    const total = rows.reduce((s, x) => s + (x.p.amount || 0), 0);
-    const months = BACKUP.payoutMonths(data.payouts);
-    if ($('payMonths')) {
-      $('payMonths').textContent = months.length
-        ? t('savedMonths') + ': ' + months.join(', ') + (deviceOffline() ? ' · ' + t('offline') : '')
-        : (data.payouts && data.payouts.length ? '' : t('noPayoutBackup'));
-    }
-    $('paySum').innerHTML = rows.length
-      ? `<div class="acc"><b>฿ ${fmt2(total)}</b><span>${rows.length} ${esc(t('payoutTotal'))}</span></div><div><b>${rows.length}</b><span>${esc(t('payoutCount'))}</span></div>`
-      : '';
-    $('pay').innerHTML = rows.map(({ p, i }) => {
-      const period = [showDate(p.start), showDate(p.end)].filter(Boolean).join(' – ');
-      const title = p.document || period || t('payoutReport');
-      const key = BACKUP.pdfKey(p);
-      const saved = !!pdfSaved[key];
-      const pdfBtn = (p.links || []).length
-        ? `<button class="ghost pdf" data-pdf="${i}">${saved ? t('savedPdf') : t('openPdf')}</button>`
-        : (saved ? `<button class="ghost pdf" data-pdf="${i}">${t('savedPdf')}</button>` : '');
-      return `<div><b>${esc(title)}</b><span class="r">฿ ${esc(p.amount ? fmt2(p.amount) : (p.payment || '—'))}</span><span>${esc(period || t('noPeriod'))}${p.property ? ' · ' + esc(p.property) : ''}${saved ? ' · ' + esc(t('savedOnPhone')) : ''}</span><span style="text-align:end">${esc(p.sent ? t('sent') + ' ' + showDate(p.sent) : '')}</span>${pdfBtn}</div>`;
-    }).join('') || `<p class="hint">${esc(t('noPayout'))}</p>`;
   }
 
   function dayClass(status) {
