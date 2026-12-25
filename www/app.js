@@ -33,7 +33,7 @@
 
   let data = null, selYear = null, creds = null, sessionNotice = '';
   let ledgers = LEDGER.mergeLedgers(null), ledgerYear = 2026, ledger = ledgers[2026], ledgerFormYear = null, cal = null, selDay = null, openLed = null;
-  let history = [], pdfSaved = {}, backupMeta = null;
+  let history = [], pdfSaved = {}, backupMeta = null, histYear = null;
 
   function deviceOffline() {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -266,7 +266,7 @@
     if (!prev) return;
     const events = BACKUP.diffStays(prev, next);
     if (events.length) {
-      history = BACKUP.mergeHistory(history, events, 100);
+      history = BACKUP.dedupeHistory(BACKUP.mergeHistory(history, events, 500));
       await store.set('history', JSON.stringify(history));
       for (const ev of events) {
         const s = ev.stay || {};
@@ -493,20 +493,31 @@
   function renderHistory() {
     const box = $('hist');
     if (!box) return;
+    history = BACKUP.dedupeHistory(history);
     if (!history.length) {
       box.innerHTML = `<p class="hint">${esc(t('historyEmpty'))}</p>`;
       return;
     }
-    box.innerHTML = history.map(ev => {
+    const years = BACKUP.historyYears(history);
+    if (!histYear || years.indexOf(histYear) < 0) histYear = years[0];
+    const rows = BACKUP.historyForYear(history, histYear).map(ev => {
       const s = ev.stay || {};
-      const title = ev.type === 'removed' ? t('histRemoved') : (ev.type === 'changed' ? t('histChanged') : t('histNew'));
+      const title = ev.type === 'removed' ? t('histRemovedShort') : (ev.type === 'changed' ? t('histChangedShort') : t('histNewShort'));
       const range = trDate(s.checkin) + (s.checkout ? ' → ' + trDate(s.checkout) : '');
-      const before = ev.before ? `${t('before')}: ${trDate(ev.before.checkin)}${ev.before.checkout ? ' → ' + trDate(ev.before.checkout) : ''} · ${ev.before.nights} ${t('nightsWord')} · ฿${fmt(ev.before.total)}` : '';
+      const before = ev.before ? `<span class="sub">${esc(t('before'))}: ${esc(trDate(ev.before.checkin))}${ev.before.checkout ? ' → ' + esc(trDate(ev.before.checkout)) : ''} · ${ev.before.nights} ${esc(t('nightsWord'))} · ฿${fmt(ev.before.total)}</span>` : '';
+      const present = ev.type === 'removed' && ((data && data.stays) || []).some(stay => stay && stay.checkin === s.checkin);
+      const back = present ? `<span class="sub">${esc(t('histPresent'))}</span>` : '';
       const at = new Date(ev.at || Date.now());
-      const day = at.toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
+      const day = at.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
       const clock = at.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
-      return `<article class="${esc(ev.type)}"><span class="when">${esc(day)}</span><b>${esc(title)}</b><span>${esc(range)} · ${s.nights || 0} ${esc(t('nightsWord'))} · ฿${fmt(s.total || 0)}</span>${before ? `<span>${esc(before)}</span>` : ''}<span>${esc(clock)}</span></article>`;
+      return `<tr class="${esc(ev.type)}"><td>${esc(day)}<span class="sub">${esc(clock)}</span></td><td>${esc(title)}${back}</td><td>${esc(range)}${before}</td><td class="r">${s.nights || 0}</td><td class="r">฿${fmt(s.total || 0)}</td></tr>`;
     }).join('');
+    const yearButtons = years.length
+      ? `<div class="ytabs">${years.map(year => `<button type="button" data-hy="${esc(year)}" aria-pressed="${year === histYear}">${esc(year)}</button>`).join('')}</div>`
+      : '';
+    box.innerHTML =
+      `<table><thead><tr><th>${esc(t('histDate'))}</th><th>${esc(t('histKind'))}</th><th>${esc(t('histStay'))}</th><th class="r">${esc(t('nights'))}</th><th class="r">${esc(t('histAmount'))}</th></tr></thead><tbody>${rows}</tbody></table>` +
+      yearButtons;
   }
 
   async function refresh() {
@@ -978,6 +989,7 @@
     const b = e.target.closest('button');
     if (b) {
       if (b.dataset.y) { selYear = b.dataset.y; render(); }
+      if (b.dataset.hy) { histYear = b.dataset.hy; renderHistory(); }
       if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p) openReport((p.links && p.links[0]) || '', p); }
       if (b.dataset.day) { selDay = b.dataset.day; renderCalendar(); }
       if (b.id === 'calPrev' || b.id === 'calNext') {
@@ -1177,7 +1189,11 @@
     checkUpdate();
     lang = I18N.norm(await store.get('lang'));
     applyI18n();
-    try { history = JSON.parse((await store.get('history')) || '[]') || []; } catch (e) { history = []; }
+    try {
+      const savedHistory = JSON.parse((await store.get('history')) || '[]') || [];
+      history = BACKUP.dedupeHistory(savedHistory);
+      if (history.length !== savedHistory.length) await store.set('history', JSON.stringify(history));
+    } catch (e) { history = []; }
     try { pdfSaved = JSON.parse((await store.get('pdfSaved')) || '{}') || {}; } catch (e) { pdfSaved = {}; }
     try { backupMeta = JSON.parse((await store.get('backupMeta')) || 'null'); } catch (e) { backupMeta = null; }
     const u = await store.get('user'), p = await store.get('pass');

@@ -10,7 +10,7 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 - Ana sayfa sırası: üç ay özeti, takvim, yıl görünümü, yıl özeti, ödeme raporları, rapor, P111 ekstre gelirleri, rezervasyon geçmişi, ayarlar.
 - Rapor: yıllar sütun, halka ve çizgi grafikle, aynı aylar renkli tabloyla karşılaştırılır. Tüm aylar alt alta sıralanır. 2026’da kazanç olmayan aylar boş kalır. Aralık 2026 bitmeden portalın şu anki neti yıldıza işaretlenerek rapora girer; ekstre gelince onun yerini alır. PDF raporu al aynı düzeni PDF yapar.
 - Takvimde bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının altında net, takvimin altında dolu gün, doluluk ve brüt kira yazar.
-- Rezervasyon geçmişi aşağı açılır; değişikliğin yapıldığı gün vurgulanır.
+- Rezervasyon geçmişi aşağı açılır. Seçilen yılın değişiklikleri tablo olarak durur. Altta, değişikliği olan diğer yıllar tıklanır.
 - Ayarlar’dan Türkçe, English veya ไทย seçilir. Yardım, destek ve sürüm ayarlardadır. Yardım dosyası `www/help.html` içindedir.
 
 ## Kurulum
