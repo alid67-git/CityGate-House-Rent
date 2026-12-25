@@ -253,6 +253,32 @@ assert(stayDiff.some(e => e.type === 'removed' && e.stay.checkin === '2027-01-03
 assert(stayDiff.some(e => e.type === 'new' && e.stay.checkin === '2027-02-01'), 'new stay is recorded');
 assert(BACKUP.payoutMonths(nextPull.payouts).join(',') === '2027-01,2026-12', 'backup lists report months');
 assert(BACKUP.mergeHistory([{ type: 'new' }], stayDiff, 2).length === 2, 'history keeps the newest events');
+const dupAt = new Date(2026, 11, 25, 1, 50).getTime();
+const dupStay = { checkin: '2026-12-18', checkout: '2027-01-02', nights: 15, total: 54351, kind: 'guest' };
+const dupHistory = [
+  { type: 'removed', at: dupAt, stay: dupStay },
+  { type: 'removed', at: dupAt + 20000, stay: dupStay },
+  { type: 'new', at: new Date(2025, 5, 15, 12).getTime(), stay: { checkin: '2025-06-20', checkout: '2025-06-24', nights: 4, total: 12000, kind: 'guest' } }
+];
+assert(BACKUP.dedupeHistory(dupHistory).length === 2, 'the same change in the same minute is kept once');
+assert(BACKUP.historyYears(dupHistory).join(',') === '2026,2025', 'history years list newest first');
+assert(BACKUP.historyForYear(dupHistory, '2025').length === 1 && BACKUP.historyForYear(dupHistory, '2025')[0].stay.checkin === '2025-06-20', 'a year filter keeps that year’s changes');
+function nightDays(checkin, checkout, status) {
+  const days = [];
+  let cursor = checkin;
+  while (cursor !== checkout) {
+    days.push({ date: cursor, status: status, price: status ? 1000 : 0 });
+    const p = cursor.split('-').map(Number);
+    cursor = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1)).toISOString().slice(0, 10);
+  }
+  return days;
+}
+const stayNights = nightDays('2026-12-18', '2027-01-02', 'Booked');
+const prevCovered = { calendarOk: true, days: stayNights, stays: [dupStay] };
+const missingJanuary = { calendarOk: true, days: stayNights.filter(d => d.date < '2027-01-01'), stays: [] };
+const clearedCovered = { calendarOk: true, days: nightDays('2026-12-18', '2027-01-02', ''), stays: [] };
+assert(!BACKUP.diffStays(prevCovered, missingJanuary).some(e => e.type === 'removed'), 'a missing calendar day does not record the stay as deleted');
+assert(BACKUP.diffStays(prevCovered, clearedCovered).some(e => e.type === 'removed' && e.stay.checkin === '2026-12-18'), 'a stay gone from a complete calendar is recorded as deleted');
 assert(BACKUP.pdfKey(nextPull.payouts[0]) === BACKUP.pdfKey({ start: '01/01/2027', document: 'Jan', links: ['/r.pdf'] }), 'pdf key is stable');
 assert(I18N.t('tr', 'ledgerTitle') === 'P111 ekstre gelirleri' && I18N.t('en', 'ledgerTitle') === 'P111 statement income', 'statement section is named P111');
 const combined = LEDGER.combineYear(LEDGER.seedLedger(), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51106], 35774 / 51106);
@@ -266,6 +292,8 @@ assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'e
 const home = require('fs').readFileSync(require('path').join(__dirname, '../www/index.html'), 'utf8');
 const order = ['id="heroMonths"', 'id="months"', 'id="yearAhead"', 'id="ytabs"', 'id="pay"', 'id="reportBody"', 'id="ledSum"', 'id="hist"', 'id="langs"'];
 assert(order.every((id, i) => home.indexOf(id) > (i ? home.indexOf(order[i - 1]) : 0)), 'home keeps the three-month summary and calendar, then follows the earnings order');
+assert(home.includes('id="histFold"') && home.includes('id="hist"'), 'booking history still opens from its title');
+assert(require('../package.json').version === '1.5.12', 'history update is version 1.5.12');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },

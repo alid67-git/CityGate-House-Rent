@@ -67,12 +67,19 @@ h2{font-size:21px;margin-bottom:12px}
 .bak button{min-height:44px;border:0;border-radius:12px;background:#fff;color:var(--sea);font-weight:700}
 #loginBack{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;min-height:44px}
 .hist{display:grid;gap:10px}
-.hist article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
-.hist article.new{border-left:4px solid #2f9e44}
-.hist article.removed{border-left:4px solid var(--coral)}
-.hist article.changed{border-left:4px solid var(--sea)}
-.hist b{font-size:15px}
-.hist span{color:var(--mute);font-size:13px}
+.hist table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.hist th,.hist td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:break-word}
+.hist th{color:var(--mute);font-size:11px;font-weight:700}
+.hist th:nth-child(1),.hist td:nth-child(1){width:48px}
+.hist th:nth-child(2),.hist td:nth-child(2){width:62px}
+.hist th:nth-child(4),.hist td:nth-child(4){width:36px}
+.hist th:nth-child(5),.hist td:nth-child(5){width:70px}
+.hist td.r,.hist th.r{text-align:right;white-space:nowrap}
+.hist tr.new td:nth-child(2){color:#2f9e44;font-weight:700}
+.hist tr.removed td:nth-child(2){color:var(--coral);font-weight:700}
+.hist tr.changed td:nth-child(2){color:var(--sea);font-weight:700}
+.hist .sub{display:block;color:var(--mute);font-size:12px;font-weight:500}
+.hist .ytabs{margin:2px 0 0}
 
 .out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .out3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -318,7 +325,6 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <section>
 <details class="fold" id="histFold">
 <summary data-i18n="history">Rezervasyon geçmişi</summary>
-<p class="hint" data-i18n="historyHint">Yenilemede görülen değişiklikler. Başlığa basınca liste aşağı açılır. Değişiklik günü vurgulanır.</p>
 <div class="hist" id="hist"></div>
 </details>
 </section>
