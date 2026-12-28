@@ -46,26 +46,97 @@
     };
   }
 
+  function addDays(iso, n) {
+    const p = String(iso || '').split('-').map(Number);
+    if (p.length < 3 || !p[0]) return '';
+    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function dayMap(pull) {
+    if (!pull || !Array.isArray(pull.days) || !pull.days.length) return null;
+    const map = {};
+    pull.days.forEach(d => { if (d && d.date) map[d.date] = true; });
+    return map;
+  }
+
+  function stayCovered(stay, days) {
+    if (!days) return true;
+    if (!stay || !stay.checkin) return false;
+    const end = stay.checkout || addDays(stay.checkin, stay.nights || 1);
+    if (!end) return false;
+    let cursor = stay.checkin;
+    let guard = 0;
+    while (cursor && cursor !== end && guard++ < 400) {
+      if (!days[cursor]) return false;
+      cursor = addDays(cursor, 1);
+    }
+    return cursor === end;
+  }
+
   function diffStays(prev, next) {
     const events = [];
     if (!prev || !next || !prev.calendarOk || !next.calendarOk) return events;
     const at = Date.now();
+    const covered = dayMap(next);
     const oldMap = {};
     (prev.stays || []).forEach(s => { if (s && s.checkin && !s.fromBefore) oldMap[s.checkin] = staySnapshot(s); });
     const newMap = {};
     (next.stays || []).forEach(s => { if (s && s.checkin && !s.fromBefore) newMap[s.checkin] = staySnapshot(s); });
     Object.keys(newMap).forEach(k => {
+      if (!stayCovered(newMap[k], covered)) return;
       if (!oldMap[k]) events.push({ type: 'new', at, stay: newMap[k] });
-      else if (stayKey(oldMap[k]) !== stayKey(newMap[k])) events.push({ type: 'changed', at, before: oldMap[k], stay: newMap[k] });
+      else if (stayKey(oldMap[k]) !== stayKey(newMap[k]) && stayCovered(oldMap[k], covered)) events.push({ type: 'changed', at, before: oldMap[k], stay: newMap[k] });
     });
     Object.keys(oldMap).forEach(k => {
-      if (!newMap[k]) events.push({ type: 'removed', at, stay: oldMap[k] });
+      if (!newMap[k] && stayCovered(oldMap[k], covered)) events.push({ type: 'removed', at, stay: oldMap[k] });
     });
     return events;
   }
 
   function mergeHistory(existing, events, limit) {
     return (events || []).concat(existing || []).slice(0, limit || 100);
+  }
+
+  function eventStamp(ev) {
+    const at = Number(ev && ev.at) || 0;
+    return Math.floor(at / 60000);
+  }
+
+  function historyKey(ev) {
+    const stay = stayKey(ev && ev.stay);
+    const before = ev && ev.before ? stayKey(ev.before) : '';
+    return [ev && ev.type || '', eventStamp(ev), stay, before].join('|');
+  }
+
+  function dedupeHistory(list) {
+    const seen = {};
+    const out = [];
+    (list || []).forEach(ev => {
+      if (!ev) return;
+      const key = historyKey(ev);
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(ev);
+    });
+    return out;
+  }
+
+  function eventYear(ev) {
+    return String(new Date(Number(ev && ev.at) || Date.now()).getFullYear());
+  }
+
+  function historyYears(list) {
+    const years = [];
+    dedupeHistory(list).forEach(ev => {
+      const year = eventYear(ev);
+      if (years.indexOf(year) < 0) years.push(year);
+    });
+    return years.sort((a, b) => Number(b) - Number(a));
+  }
+
+  function historyForYear(list, year) {
+    return dedupeHistory(list).filter(ev => eventYear(ev) === String(year));
   }
 
   function pdfKey(payout) {
@@ -80,6 +151,6 @@
     return 'r' + (h >>> 0).toString(16);
   }
 
-  const api = { staySnapshot, stayKey, payoutMonths, snapshotMeta, diffStays, mergeHistory, pdfKey };
+  const api = { staySnapshot, stayKey, payoutMonths, snapshotMeta, diffStays, mergeHistory, dedupeHistory, historyYears, historyForYear, pdfKey };
   if (typeof module !== 'undefined') module.exports = api; else root.BACKUP = api;
 })(this);
