@@ -35,7 +35,7 @@
       reportAvgNote: 'Ortalama, rapora giren aylardan hesaplanır.',
       history: 'Rezervasyon geçmişi', histDate: 'Tarih', histKind: 'Durum', histStay: 'Konaklama', histAmount: 'Tutar', histPresent: 'Takvimde yeniden var',
       historyHint: 'Başlığa basınca seçilen yılın değişiklikleri tablo olarak açılır.',
-      historyEmpty: 'Henüz yedeklenmiş değişiklik yok. Çevrimiçi yenilemeden sonra yeni veya silinen rezervasyonlar burada kalır.',
+      historyEmpty: 'Henüz yedeklenmiş değişiklik yok. Çevrimiçi yenilemeden sonra yeni, silinen veya değişen rezervasyonlar burada kalır.',
       histNew: 'Yeni rezervasyon', histRemoved: 'Silinen rezervasyon', histChanged: 'Değişen rezervasyon', histNewShort: 'Yeni', histRemovedShort: 'Silindi', histChangedShort: 'Değişti', before: 'Önce',
       yearSummary: 'özeti', netEstimate: 'net (tahmini, sana kalan)', grossRent: 'brüt kira', mgmtShare: 'yönetim payı', avgNight: 'ort. gecelik ฿',
       monthlyGross: 'Aylık brüt kira',
@@ -54,6 +54,9 @@
       month: 'Ay', nights: 'Gece', room: 'Oda geliri ฿', elec: 'Elektrik birim', water: 'Su birim', stmtNet: 'Ekstre neti ฿',
       saveMonth: 'Ayı kaydet', clearMonth: 'Ayı temizle', payouts: 'Ödeme raporları',
       settings: 'Ayarlar', language: 'Dil', help: 'Yardım', support: 'Destek',
+      checkTitle: 'Gün içi kontrol', checkOn: 'Açık', checkOff: 'Kapalı',
+      checkHint: 'Telefon saatine göre 09:00, 14:00 ve 20:00’de bakılır. Yeni, silinen veya değişen rezervasyon olursa bildirim gelir. Uygulama kapalıysa bu saatlerde hatırlatma çıkar; kontrol uygulama açılınca yapılır.',
+      checkReminderTitle: 'Rezervasyon kontrolü', checkReminderBody: 'Uygulamayı açınca değişiklikler kontrol edilir.',
       supportHint: 'Bir bölüm boş ya da yanlış görünürse teknik bilgiyi kopyala. Şifren dahil değildir.',
       copyDiag: 'Tanı bilgisini kopyala', logout: 'Çıkış', version: 'Sürüm',
       openPortal: 'Portalı tarayıcıda aç ↗', loading: 'Portaldan veriler alınıyor…',
@@ -79,8 +82,8 @@
       savedMonths: 'Yedekteki rapor dönemleri', offline: 'çevrimdışı', noPayoutBackup: 'Yedekte ödeme raporu yok.',
       needRoom: 'Oda gelirini gir.', cleared: 'temizlendi.', saved: 'kaydedildi.',
       yearNote: 'Yıllık net, bu ayki brüt/net oranından hesaplanan tahmindir; kesin tutarlar ödeme raporlarındadır.',
-      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nTakvimden sonra sıra şöyledir: yıl görünümü, yıl özeti, rapor, P111 ekstre gelirleri, rezervasyon geçmişi, ayarlar.\n\nYıl görünümü yıl sonuna kadar ve sonraki yıl için rezerve geliri gösterir. Yıl özeti seçilen yılın toplam gelirini gösterir. P111 bölümü seçilen yılın ekstre rakamlarıdır. 2024 Haziran–Aralık, 2025 Ocak–Aralık ve 2026 Ocak–Temmuz kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nRapor bölümü yılları sütun, halka ve çizgi grafikle, aynı ayları renkli tabloyla karşılaştırır. Tüm aylar alt alta sıralanır. 2026’da kazanç olmayan aylar boş kalır. Aralık 2026 henüz bitmediyse portalın şu anki neti yıldıza işaretlenerek eklenir. PDF raporu al düğmesi aynı rakamları PDF yapar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca seçilen yılın değişiklikleri tablo olarak açılır. Altta, değişikliği olan yıllar tıklanır.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır.',
-      newStayNotice: 'Yeni rezervasyon', removedStayNotice: 'Silinen rezervasyon', newPayoutNotice: 'Yeni ödeme raporu', checkinWord: 'giriş'
+      helpBody: 'Üstteki özet bulunduğun ay ile sonraki iki ayın netini, dolu gecesini, doluluğunu ve brüt kirasını birlikte gösterir. Her ayın kendi rakamı da altta durur.\n\nTakvim: bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında net kazanç, takvimin altında dolu gün, doluluk yüzdesi ve brüt kira yazar.\n\nTakvimden sonra sıra şöyledir: yıl görünümü, yıl özeti, rapor, P111 ekstre gelirleri, rezervasyon geçmişi, ayarlar.\n\nYıl görünümü yıl sonuna kadar ve sonraki yıl için rezerve geliri gösterir. Yıl özeti seçilen yılın toplam gelirini gösterir. P111 bölümü seçilen yılın ekstre rakamlarıdır. 2024 Haziran–Aralık, 2025 Ocak–Aralık ve 2026 Ocak–Temmuz kayıtlıdır. Ay kartına bir kez basınca ayrıntı açılır, tekrar basınca kapanır.\n\nRapor bölümü yılları sütun, halka ve çizgi grafikle, aynı ayları renkli tabloyla karşılaştırır. Tüm aylar alt alta sıralanır. 2026’da kazanç olmayan aylar boş kalır. Aralık 2026 henüz bitmediyse portalın şu anki neti yıldıza işaretlenerek eklenir. PDF raporu al düğmesi aynı rakamları PDF yapar.\n\nRezervasyon geçmişi kapalı durur. Başlığa basınca seçilen yılın değişiklikleri tablo olarak açılır. Altta, değişikliği olan yıllar tıklanır.\n\nAyarlar’dan dil seçilir. Yardım, destek ve sürüm de ayarlardadır. Gün içi kontrol açıksa telefon saatine göre 09:00, 14:00 ve 20:00’de rezervasyon bakılır. Değişiklik varsa bildirim gelir. Uygulama kapalıysa bu saatlerde hatırlatma çıkar; kontrol uygulama açılınca yapılır.',
+      newStayNotice: 'Yeni rezervasyon', removedStayNotice: 'Silinen rezervasyon', changedStayNotice: 'Değişen rezervasyon', newPayoutNotice: 'Yeni ödeme raporu', checkinWord: 'giriş'
     },
     en: {
       loginLead: 'Sign in with your Club Miracle owner account.',
@@ -101,7 +104,7 @@
       reportAvgNote: 'Averages use the months included in the report.',
       history: 'Booking history', histDate: 'Date', histKind: 'Status', histStay: 'Stay', histAmount: 'Amount', histPresent: 'Back on the calendar',
       historyHint: 'Tap the title to open that year’s changes as a table.',
-      historyEmpty: 'No saved changes yet. New or removed bookings stay here after an online refresh.',
+      historyEmpty: 'No saved changes yet. New, removed, or changed bookings stay here after an online refresh.',
       histNew: 'New booking', histRemoved: 'Removed booking', histChanged: 'Changed booking', histNewShort: 'New', histRemovedShort: 'Removed', histChangedShort: 'Changed', before: 'Before',
       yearSummary: 'summary', netEstimate: 'net (estimate, your share)', grossRent: 'gross rent', mgmtShare: 'management share', avgNight: 'avg. nightly ฿',
       monthlyGross: 'Monthly gross rent',
@@ -120,6 +123,9 @@
       month: 'Month', nights: 'Nights', room: 'Room income ฿', elec: 'Electricity units', water: 'Water units', stmtNet: 'Statement net ฿',
       saveMonth: 'Save month', clearMonth: 'Clear month', payouts: 'Payment reports',
       settings: 'Settings', language: 'Language', help: 'Help', support: 'Support',
+      checkTitle: 'Daytime check', checkOn: 'On', checkOff: 'Off',
+      checkHint: 'Checks run at 09:00, 14:00, and 20:00 on the phone clock. A notification arrives if a booking is new, removed, or changed. If the app is closed, a reminder appears at those hours and the check runs when the app opens.',
+      checkReminderTitle: 'Booking check', checkReminderBody: 'Open the app to check for booking changes.',
       supportHint: 'If a section is empty or wrong, copy the technical details. Your password is not included.',
       copyDiag: 'Copy diagnostic details', logout: 'Sign out', version: 'Version',
       openPortal: 'Open the portal in the browser ↗', loading: 'Loading portal data…',
@@ -145,8 +151,8 @@
       savedMonths: 'Saved report periods', offline: 'offline', noPayoutBackup: 'No payment report in the backup.',
       needRoom: 'Enter the room income.', cleared: 'cleared.', saved: 'saved.',
       yearNote: 'Yearly net is an estimate from this month’s gross/net ratio. Exact amounts are in the payment reports.',
-      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nAfter the calendar the order is: year view, year summary, report, P111 statement income, booking history, settings.\n\nYear view shows booked income through the end of the year and for the next year. The year summary shows the selected year’s total income. P111 uses that year’s statement figures. June–December 2024, January–December 2025, and January–July 2026 are already saved. Tap a month card once to open the details, and tap it again to close them.\n\nThe report compares years with bar, donut, and line charts, and compares the same month in a colored table. Every month is listed in order. Months in 2026 with no earnings stay empty. While December 2026 is unfinished, the current portal net is added with a star. Get PDF report saves the same figures.\n\nBooking history stays closed. Tap the title to open that year’s changes as a table. Years that have changes can be tapped underneath.\n\nSettings changes the language and holds help, support, and the version.',
-      newStayNotice: 'New booking', removedStayNotice: 'Removed booking', newPayoutNotice: 'New payment report', checkinWord: 'check-in'
+      helpBody: 'The top summary shows net, booked nights, occupancy, and gross rent for this month and the next two months together. Each month’s own figures sit underneath.\n\nCalendar: this month, next month, and the month after sit side by side. Net is under the month name. Booked days, occupancy, and gross rent are under the calendar.\n\nAfter the calendar the order is: year view, year summary, report, P111 statement income, booking history, settings.\n\nYear view shows booked income through the end of the year and for the next year. The year summary shows the selected year’s total income. P111 uses that year’s statement figures. June–December 2024, January–December 2025, and January–July 2026 are already saved. Tap a month card once to open the details, and tap it again to close them.\n\nThe report compares years with bar, donut, and line charts, and compares the same month in a colored table. Every month is listed in order. Months in 2026 with no earnings stay empty. While December 2026 is unfinished, the current portal net is added with a star. Get PDF report saves the same figures.\n\nBooking history stays closed. Tap the title to open that year’s changes as a table. Years that have changes can be tapped underneath.\n\nSettings changes the language and holds help, support, and the version. When daytime check is on, bookings are checked at 09:00, 14:00, and 20:00 on the phone clock. A notification arrives if something changed. If the app is closed, a reminder appears at those hours and the check runs when the app opens.',
+      newStayNotice: 'New booking', removedStayNotice: 'Removed booking', changedStayNotice: 'Changed booking', newPayoutNotice: 'New payment report', checkinWord: 'check-in'
     },
     th: {
       loginLead: 'เข้าสู่ระบบด้วยบัญชีเจ้าของ Club Miracle',
@@ -167,7 +173,7 @@
       reportAvgNote: 'ค่าเฉลี่ยใช้เดือนที่อยู่ในรายงาน',
       history: 'ประวัติการจอง', histDate: 'วันที่', histKind: 'สถานะ', histStay: 'การเข้าพัก', histAmount: 'ยอด', histPresent: 'กลับมาในปฏิทินแล้ว',
       historyHint: 'กดหัวข้อเพื่อเปิดการเปลี่ยนแปลงของปีที่เลือกเป็นตาราง',
-      historyEmpty: 'ยังไม่มีการเปลี่ยนแปลงที่บันทึก การจองใหม่หรือที่ถูกลบจะอยู่ที่นี่หลังรีเฟรชออนไลน์',
+      historyEmpty: 'ยังไม่มีการเปลี่ยนแปลงที่บันทึก การจองใหม่ ที่ถูกลบ หรือที่เปลี่ยนจะอยู่ที่นี่หลังรีเฟรชออนไลน์',
       histNew: 'การจองใหม่', histRemoved: 'การจองที่ถูกลบ', histChanged: 'การจองที่เปลี่ยน', histNewShort: 'ใหม่', histRemovedShort: 'ถูกลบ', histChangedShort: 'เปลี่ยน', before: 'ก่อนหน้า',
       yearSummary: 'สรุป', netEstimate: 'สุทธิ (ประมาณ ส่วนของคุณ)', grossRent: 'ค่าเช่ารวม', mgmtShare: 'ส่วนผู้บริหาร', avgNight: 'เฉลี่ยต่อคืน ฿',
       monthlyGross: 'ค่าเช่ารวมรายเดือน',
@@ -186,6 +192,9 @@
       month: 'เดือน', nights: 'คืน', room: 'รายได้ห้อง ฿', elec: 'หน่วยไฟฟ้า', water: 'หน่วยน้ำ', stmtNet: 'สุทธิใบแจ้งยอด ฿',
       saveMonth: 'บันทึกเดือน', clearMonth: 'ล้างเดือน', payouts: 'รายงานการจ่ายเงิน',
       settings: 'ตั้งค่า', language: 'ภาษา', help: 'ช่วยเหลือ', support: 'สนับสนุน',
+      checkTitle: 'ตรวจสอบระหว่างวัน', checkOn: 'เปิด', checkOff: 'ปิด',
+      checkHint: 'ตรวจเวลา 09:00, 14:00 และ 20:00 ตามนาฬิกาโทรศัพท์ หากมีการจองใหม่ ถูกลบ หรือเปลี่ยน จะมีการแจ้งเตือน หากแอปปิดอยู่ จะมีข้อความเตือนในเวลานั้น และการตรวจจะทำเมื่อเปิดแอป',
+      checkReminderTitle: 'ตรวจการจอง', checkReminderBody: 'เปิดแอปเพื่อตรวจการเปลี่ยนแปลงของการจอง',
       supportHint: 'หากส่วนใดว่างหรือผิด ให้คัดลอกข้อมูลเทคนิค รหัสผ่านไม่รวมอยู่ด้วย',
       copyDiag: 'คัดลอกข้อมูลวินิจฉัย', logout: 'ออกจากระบบ', version: 'เวอร์ชัน',
       openPortal: 'เปิดพอร์ทัลในเบราว์เซอร์ ↗', loading: 'กำลังโหลดข้อมูลจากพอร์ทัล…',
@@ -211,8 +220,8 @@
       savedMonths: 'ช่วงรายงานที่บันทึก', offline: 'ออฟไลน์', noPayoutBackup: 'ไม่มีรายงานการจ่ายเงินในข้อมูลสำรอง',
       needRoom: 'กรอกรายได้ห้อง', cleared: 'ถูกล้างแล้ว', saved: 'บันทึกแล้ว',
       yearNote: 'ยอดสุทธิรายปีเป็นประมาณการจากอัตรารวม/สุทธิของเดือนนี้ ยอดที่แน่นอนอยู่ในรายงานการจ่ายเงิน',
-      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nหลังปฏิทิน ลำดับคือ มุมมองปี สรุปปี รายงาน รายได้ใบแจ้งยอด P111 ประวัติการจอง และการตั้งค่า\n\nมุมมองปีแสดงรายได้ที่จองแล้วจนสิ้นปีและของปีถัดไป สรุปปีแสดงรายได้รวมของปีที่เลือก ส่วน P111 ใช้ตัวเลขใบแจ้งยอดของปีนั้น บันทึกมิถุนายน–ธันวาคม 2024 มกราคม–ธันวาคม 2025 และมกราคม–กรกฎาคม 2026 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nส่วนรายงานเปรียบเทียบปีด้วยกราฟแท่ง กราฟวง และกราฟเส้น และเปรียบเทียบเดือนเดียวกันในตารางสี ทุกเดือนเรียงจากบนลงล่าง เดือนในปี 2026 ที่ไม่มีรายได้จะว่างไว้ ขณะที่ธันวาคม 2026 ยังไม่จบ ยอดสุทธิจากพอร์ทัลตอนนี้จะถูกเพิ่มพร้อมดอกจัน ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดการเปลี่ยนแปลงของปีที่เลือกเป็นตาราง ปีที่มีการเปลี่ยนแปลงแตะได้ด้านล่าง\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน',
-      newStayNotice: 'การจองใหม่', removedStayNotice: 'การจองที่ถูกลบ', newPayoutNotice: 'รายงานการจ่ายเงินใหม่', checkinWord: 'เช็คอิน'
+      helpBody: 'สรุปด้านบนแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของเดือนนี้กับอีกสองเดือนถัดไปรวมกัน ตัวเลขของแต่ละเดือนอยู่ด้านล่าง\n\nปฏิทิน: เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน\n\nหลังปฏิทิน ลำดับคือ มุมมองปี สรุปปี รายงาน รายได้ใบแจ้งยอด P111 ประวัติการจอง และการตั้งค่า\n\nมุมมองปีแสดงรายได้ที่จองแล้วจนสิ้นปีและของปีถัดไป สรุปปีแสดงรายได้รวมของปีที่เลือก ส่วน P111 ใช้ตัวเลขใบแจ้งยอดของปีนั้น บันทึกมิถุนายน–ธันวาคม 2024 มกราคม–ธันวาคม 2025 และมกราคม–กรกฎาคม 2026 ไว้แล้ว แตะการ์ดเดือนหนึ่งครั้งเพื่อเปิดรายละเอียด และแตะอีกครั้งเพื่อปิด\n\nส่วนรายงานเปรียบเทียบปีด้วยกราฟแท่ง กราฟวง และกราฟเส้น และเปรียบเทียบเดือนเดียวกันในตารางสี ทุกเดือนเรียงจากบนลงล่าง เดือนในปี 2026 ที่ไม่มีรายได้จะว่างไว้ ขณะที่ธันวาคม 2026 ยังไม่จบ ยอดสุทธิจากพอร์ทัลตอนนี้จะถูกเพิ่มพร้อมดอกจัน ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน\n\nประวัติการจองปิดไว้ กดหัวข้อเพื่อเปิดการเปลี่ยนแปลงของปีที่เลือกเป็นตาราง ปีที่มีการเปลี่ยนแปลงแตะได้ด้านล่าง\n\nตั้งค่าเปลี่ยนภาษา และมีช่วยเหลือ การสนับสนุน และเวอร์ชัน หากเปิดการตรวจระหว่างวัน การจองจะถูกตรวจเวลา 09:00, 14:00 และ 20:00 ตามนาฬิกาโทรศัพท์ หากมีการเปลี่ยนแปลงจะมีการแจ้งเตือน หากแอปปิดอยู่ จะมีข้อความเตือนในเวลานั้น และการตรวจจะทำเมื่อเปิดแอป',
+      newStayNotice: 'การจองใหม่', removedStayNotice: 'การจองที่ถูกลบ', changedStayNotice: 'การจองที่เปลี่ยน', newPayoutNotice: 'รายงานการจ่ายเงินใหม่', checkinWord: 'เช็คอิน'
     }
   };
   function norm(lang) { return lang === 'en' || lang === 'th' ? lang : 'tr'; }

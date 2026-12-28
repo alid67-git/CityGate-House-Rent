@@ -146,6 +146,8 @@ h2{font-size:21px;margin-bottom:12px}
 .hist .when{color:var(--ink);font-weight:750;font-size:14px}
 .langs{display:flex;gap:8px;flex-wrap:wrap}
 .langs button[aria-pressed=true]{background:var(--sea);color:#fff}
+#checkTimes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#checkTimes span{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:12px;background:var(--sea2);font-weight:700;font-size:14px}
 .helpbody{white-space:pre-wrap;font-size:14px;line-height:1.45}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal .wd{text-align:center;font-size:11px;color:var(--mute);padding:2px 0 4px}
@@ -330,6 +332,13 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <button type="button" class="ghost" data-lang="en" aria-pressed="false">English</button>
 <button type="button" class="ghost" data-lang="th" aria-pressed="false">ไทย</button>
 </div>
+<p class="hint" style="margin-top:14px" data-i18n="checkTitle">Gün içi kontrol</p>
+<div class="langs" id="checkToggle">
+<button type="button" class="ghost" id="checkOn" data-i18n="checkOn" aria-pressed="true">Açık</button>
+<button type="button" class="ghost" id="checkOff" data-i18n="checkOff" aria-pressed="false">Kapalı</button>
+</div>
+<div id="checkTimes" aria-hidden="true"><span>09:00</span><span>14:00</span><span>20:00</span></div>
+<p class="hint" id="checkHint" data-i18n="checkHint">Telefon saatine göre 09:00, 14:00 ve 20:00’de bakılır. Yeni, silinen veya değişen rezervasyon olursa bildirim gelir. Uygulama kapalıysa bu saatlerde hatırlatma çıkar; kontrol uygulama açılınca yapılır.</p>
 <details class="fold" style="margin-top:12px">
 <summary data-i18n="help">Yardım</summary>
 <p class="helpbody" id="helpBody"></p>
@@ -354,6 +363,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 
 <script src="i18n.js"></script>
 <script src="backup.js"></script>
+<script src="schedule.js"></script>
 <script src="parse.js"></script>
 <script src="ledger.js"></script>
 <script src="report.js"></script>
