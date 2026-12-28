@@ -10,7 +10,7 @@ Club Miracle mülk sahibi portalındaki (clubmiracle.asia/VM/Owner) verileri tel
 - Rapor: yıllar sütun, halka ve çizgi grafikle, aynı aylar renkli tabloyla karşılaştırılır. Tüm aylar alt alta sıralanır. 2026’da kazanç olmayan aylar boş kalır. Aralık 2026 bitmeden portalın şu anki neti yıldıza işaretlenerek rapora girer; ekstre gelince onun yerini alır. PDF raporu al aynı düzeni PDF yapar.
 - Takvimde bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının altında net, takvimin altında dolu gün, doluluk ve brüt kira yazar.
 - Rezervasyon geçmişi aşağı açılır. Seçilen yılın değişiklikleri tablo olarak durur. Altta, değişikliği olan diğer yıllar tıklanır.
-- Ayarlar’dan Türkçe, English veya ไทย seçilir. Gün içi kontrol açıksa telefon saatine göre 09:00, 14:00 ve 20:00’de rezervasyon bakılır. Yeni, silinen veya değişen rezervasyon olursa bildirim gelir. Uygulama kapalıysa bu saatlerde hatırlatma çıkar; kontrol uygulama açılınca yapılır. Yardım, destek ve sürüm ayarlardadır. Yardım dosyası `www/help.html` içindedir.
+- Ayarlar’dan Türkçe, English veya ไทย seçilir. Gün içi kontrol açıksa telefon saatine göre 09:00, 14:00 ve 20:00’de rezervasyon bakılır. Yeni, silinen veya değişen rezervasyon olursa bildirim gelir. Uygulama kapalıysa bu saatlerde hatırlatma çıkar; kontrol uygulama açılınca yapılır. Yardım, destek ve sürüm ayarlardadır. Sürüme basınca her sürümde yapılanlar Türkçe, English veya ไทย açılır. Yardım dosyası `www/help.html` içindedir.
 
 ## Kurulum
 

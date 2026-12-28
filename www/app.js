@@ -1077,6 +1077,11 @@
       syncReminders();
     };
   });
+  ['appVer', 'topVer', 'loginVer'].forEach(id => {
+    if ($(id)) $(id).onclick = openVersionHistory;
+  });
+  if ($('verClose')) $('verClose').onclick = closeVersionHistory;
+  if ($('verSheet')) $('verSheet').onclick = e => { if (e.target === $('verSheet')) closeVersionHistory(); };
   if ($('checkOn')) $('checkOn').onclick = () => setChecksOn(true);
   if ($('checkOff')) $('checkOff').onclick = () => setChecksOn(false);
 
@@ -1100,9 +1105,25 @@
         } catch (e) {}
       }
     }
-    if ($('appVer')) $('appVer').textContent = t('version') + ' ' + localVersion;
-    if ($('topVer')) $('topVer').textContent = t('version') + ' ' + localVersion;
-    if ($('loginVer')) $('loginVer').textContent = t('version') + ' ' + localVersion;
+    const label = t('version') + ' ' + localVersion;
+    if ($('appVer')) $('appVer').textContent = label;
+    if ($('topVer')) $('topVer').textContent = label;
+    if ($('loginVer')) $('loginVer').textContent = label;
+    if ($('verSheet') && !$('verSheet').classList.contains('hide')) renderVersionHistory();
+  }
+  function renderVersionHistory() {
+    const box = $('verList');
+    if (!box || !window.CHANGELOG) return;
+    box.innerHTML = CHANGELOG.list(lang).map(entry =>
+      `<article class="veritem"><b>${esc(entry.version)}</b><p>${esc(entry.text)}</p></article>`
+    ).join('');
+  }
+  function openVersionHistory() {
+    renderVersionHistory();
+    if ($('verSheet')) $('verSheet').classList.remove('hide');
+  }
+  function closeVersionHistory() {
+    if ($('verSheet')) $('verSheet').classList.add('hide');
   }
 
   async function githubJson(url) {
