@@ -34,6 +34,7 @@
   let data = null, selYear = null, creds = null, sessionNotice = '';
   let ledgers = LEDGER.mergeLedgers(null), ledgerYear = 2026, ledger = ledgers[2026], ledgerFormYear = null, cal = null, selDay = null, openLed = null;
   let history = [], pdfSaved = {}, backupMeta = null, histYear = null;
+  let checksOn = true, lastCheckSlot = 0, checkTimer = null, refreshing = false;
 
   function deviceOffline() {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -272,6 +273,7 @@
         const s = ev.stay || {};
         if (ev.type === 'new') await notify(t('newStayNotice'), `${trDate(s.checkin)} ${t('checkinWord')} · ${s.nights} ${t('nightsWord')} · ฿${fmt(s.total)}`);
         if (ev.type === 'removed') await notify(t('removedStayNotice'), `${trDate(s.checkin)}${s.checkout ? ' → ' + trDate(s.checkout) : ''} · ${s.nights} ${t('nightsWord')} · ฿${fmt(s.total)}`);
+        if (ev.type === 'changed') await notify(t('changedStayNotice'), `${trDate(s.checkin)}${s.checkout ? ' → ' + trDate(s.checkout) : ''} · ${s.nights} ${t('nightsWord')} · ฿${fmt(s.total)}`);
       }
     }
     const oldPay = new Set((prev.payouts || []).map(p => p.document + p.start));
@@ -357,6 +359,59 @@
     if ($('portalLink')) $('portalLink').textContent = t('openPortal');
     if ($('helpLink')) $('helpLink').textContent = t('help');
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'));
+    syncCheckUi();
+  }
+  function syncCheckUi() {
+    if ($('checkOn')) $('checkOn').setAttribute('aria-pressed', checksOn ? 'true' : 'false');
+    if ($('checkOff')) $('checkOff').setAttribute('aria-pressed', checksOn ? 'false' : 'true');
+    if ($('checkTimes')) $('checkTimes').style.opacity = checksOn ? '1' : '.45';
+  }
+  function armCheckTimer() {
+    if (checkTimer) clearTimeout(checkTimer);
+    checkTimer = null;
+    if (!checksOn || !creds || !isNative) return;
+    const wait = Math.max(1000, SCHEDULE.nextDue(Date.now()).getTime() - Date.now() + 800);
+    checkTimer = setTimeout(async () => {
+      checkTimer = null;
+      await runDueCheck();
+      armCheckTimer();
+    }, wait);
+  }
+  async function markCheckSlot() {
+    if (!checksOn) return;
+    const due = SCHEDULE.latestDue(Date.now());
+    if (!due || !SCHEDULE.isDue(Date.now(), lastCheckSlot)) return;
+    lastCheckSlot = due.getTime();
+    await store.set('lastCheckSlot', String(lastCheckSlot));
+  }
+  async function syncReminders() {
+    if (!LN) return;
+    try { await LN.cancel({ notifications: SCHEDULE.reminderIds.map(id => ({ id })) }); } catch (e) {}
+    if (!checksOn || !creds) return;
+    try {
+      await LN.schedule({
+        notifications: SCHEDULE.HOURS.map((hour, i) => ({
+          id: SCHEDULE.reminderIds[i],
+          title: t('checkReminderTitle'),
+          body: t('checkReminderBody'),
+          schedule: { on: { hour, minute: 0 }, allowWhileIdle: true }
+        }))
+      });
+    } catch (e) {}
+  }
+  async function runDueCheck() {
+    if (!checksOn || !creds || !isNative) return;
+    if (!SCHEDULE.isDue(Date.now(), lastCheckSlot)) return;
+    await refresh();
+  }
+  async function setChecksOn(on) {
+    checksOn = !!on;
+    await store.set('stayChecks', checksOn ? '1' : '0');
+    syncCheckUi();
+    if (checksOn && LN) { try { await LN.requestPermissions(); } catch (e) {} }
+    await syncReminders();
+    armCheckTimer();
+    if (checksOn) await runDueCheck();
   }
   function monthFigures(y, m, share) {
     const look = outlookFor(y, m);
@@ -513,6 +568,9 @@
   }
 
   async function refresh() {
+    if (refreshing) return;
+    refreshing = true;
+    try {
     if (deviceOffline()) {
       if (data) {
         render();
@@ -531,6 +589,7 @@
       await compareAndNotify(prev, next);
       data = next;
       await saveBackup(data);
+      await markCheckSlot();
       clearSession();
       render();
       show('app');
@@ -550,6 +609,7 @@
         $('note').textContent = t('portalFail') + ' (' + e.message + ').';
       }
     } finally { busy(false); }
+    } finally { refreshing = false; armCheckTimer(); }
   }
 
   $('lf').addEventListener('submit', async e => {
@@ -566,6 +626,7 @@
       if ($('rem').checked) await store.set('pass', p); else await store.del('pass');
       $('p').value = '';
       if (LN) { try { await LN.requestPermissions(); } catch (e) {} }
+      await syncReminders();
       await refresh();
     } catch (err) {
       $('lerr').textContent = t('connError') + ': ' + err.message;
@@ -996,6 +1057,9 @@
     if (!deviceOffline()) { try { await get('/VM/external-user/logout'); } catch (e) {} }
     creds = null;
     await store.del('pass');
+    if (checkTimer) clearTimeout(checkTimer);
+    checkTimer = null;
+    await syncReminders();
     if (data) {
       render();
       show('app');
@@ -1010,11 +1074,14 @@
       if ($('reportMsg')) $('reportMsg').textContent = '';
       if (data) render();
       readLocalVersion();
+      syncReminders();
     };
   });
+  if ($('checkOn')) $('checkOn').onclick = () => setChecksOn(true);
+  if ($('checkOff')) $('checkOff').onclick = () => setChecksOn(false);
 
   $('diag').onclick = async () => {
-    const info = JSON.stringify({ v: 2, at: new Date().toISOString(), outlook: (data || {}).outlook, stays: ((data || {}).stays || []).length, days: ((data || {}).days || []).filter(d => d.status).length, payouts: ((data || {}).payouts || []).map(p => ({ doc: p.document, links: p.links })), diag }, null, 1);
+    const info = JSON.stringify({ v: 2, at: new Date().toISOString(), checksOn, lastCheckSlot, outlook: (data || {}).outlook, stays: ((data || {}).stays || []).length, days: ((data || {}).days || []).filter(d => d.status).length, payouts: ((data || {}).payouts || []).map(p => ({ doc: p.document, links: p.links })), diag }, null, 1);
     try { await navigator.clipboard.writeText(info); $('diagMsg').textContent = t('copied'); }
     catch (e) { $('diagOut').value = info; $('diagOut').classList.remove('hide'); $('diagMsg').textContent = t('copyManual'); }
   };
@@ -1143,8 +1210,21 @@
   const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if (AppP) AppP.addListener('appStateChange', st => {
     if (st.isActive) checkUpdate();
-    if (st.isActive && creds && (!data || Date.now() - data.fetchedAt > 10 * 60 * 1000)) refresh();
+    if (st.isActive) armCheckTimer();
+    if (st.isActive && creds && checksOn && SCHEDULE.isDue(Date.now(), lastCheckSlot)) refresh();
+    else if (st.isActive && creds && (!data || Date.now() - data.fetchedAt > 10 * 60 * 1000)) refresh();
   });
+  if (LN && LN.addListener) {
+    LN.addListener('localNotificationReceived', ev => {
+      const note = ev && (ev.notification || ev);
+      const id = note && note.id;
+      if (SCHEDULE.reminderIds.indexOf(id) >= 0) runDueCheck();
+    });
+    LN.addListener('localNotificationActionPerformed', ev => {
+      const id = ev && ev.notification && ev.notification.id;
+      if (SCHEDULE.reminderIds.indexOf(id) >= 0) runDueCheck();
+    });
+  }
   $('updGo').onclick = installUpdate;
   window.addEventListener('online', () => { if (creds && isNative) refresh(); });
   window.addEventListener('offline', () => {
@@ -1154,6 +1234,8 @@
   (async function boot() {
     checkUpdate();
     lang = I18N.norm(await store.get('lang'));
+    checksOn = (await store.get('stayChecks')) !== '0';
+    lastCheckSlot = Number(await store.get('lastCheckSlot')) || 0;
     applyI18n();
     try {
       const savedHistory = JSON.parse((await store.get('history')) || '[]') || [];
@@ -1165,6 +1247,9 @@
     const u = await store.get('user'), p = await store.get('pass');
     if (u) $('u').value = u;
     if (u && p) { creds = { u, p }; $('rem').checked = true; }
+    syncCheckUi();
+    await syncReminders();
+    armCheckTimer();
     try { data = JSON.parse((await store.get('cache')) || 'null'); } catch (e) { data = null; }
     if (data && !backupMeta) backupMeta = BACKUP.snapshotMeta(data);
     try { ledgers = LEDGER.mergeLedgers(JSON.parse((await store.get('ledger')) || 'null')); } catch (e) { ledgers = LEDGER.mergeLedgers(null); }
@@ -1179,5 +1264,6 @@
       return;
     }
     if (creds && isNative) refresh();
+    else armCheckTimer();
   })();
 })();

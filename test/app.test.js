@@ -4,6 +4,7 @@ const LEDGER = require('../www/ledger.js');
 const REPORT = require('../www/report.js');
 const UPDATE = require('../www/update.js');
 const BACKUP = require('../www/backup.js');
+const SCHEDULE = require('../www/schedule.js');
 const I18N = require('../www/i18n.js');
 
 const dom = new JSDOM('');
@@ -287,6 +288,15 @@ close(combined.income, 345966.5 + 51106, 'year total adds portal income for mont
 assert(I18N.t('tr', 'threeMonths') === 'Üç ay' && I18N.t('en', 'threeMonths') === 'Three months' && I18N.t('th', 'threeMonths') === 'สามเดือน', 'three-month summary label exists in each language');
 assert(!I18N.STR.tr.backupWhen && !I18N.STR.en.backupWhen && !I18N.STR.th.backupWhen, 'phone backup date line is not shown');
 assert(I18N.t('en', 'settings') === 'Settings' && I18N.t('th', 'calendar') === 'ปฏิทิน' && I18N.t('tr', 'logout') === 'Çıkış', 'settings strings exist in Turkish, English, and Thai');
+assert(I18N.t('tr', 'checkTitle') === 'Gün içi kontrol' && I18N.t('en', 'changedStayNotice') === 'Changed booking' && I18N.t('th', 'checkOn') === 'เปิด', 'daytime check strings exist in each language');
+const morning = new Date(2026, 11, 28, 8, 59).getTime();
+const nine = new Date(2026, 11, 28, 9, 0).getTime();
+const afternoon = new Date(2026, 11, 28, 14, 5).getTime();
+const evening = new Date(2026, 11, 28, 20, 0).getTime();
+assert(SCHEDULE.latestDue(morning).getTime() === new Date(2026, 11, 27, 20, 0).getTime(), 'before 09:00 the latest check is the previous 20:00');
+assert(SCHEDULE.latestDue(nine).getHours() === 9 && SCHEDULE.nextDue(nine).getHours() === 14, '09:00 is due and the next check is 14:00');
+assert(SCHEDULE.isDue(afternoon, nine) && !SCHEDULE.isDue(afternoon, new Date(2026, 11, 28, 14, 0).getTime()), '14:05 still needs a check unless the 14:00 slot already ran');
+assert(SCHEDULE.nextDue(evening).getTime() === new Date(2026, 11, 29, 9, 0).getTime(), 'after 20:00 the next check is tomorrow at 09:00');
 assert(I18N.t('tr', 'backToData') === 'Kayıtlı verilere dön' && I18N.t('tr', 'login') === 'Giriş yap', 'session warning can open sign-in');
 assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'every Turkish string has English and Thai');
 const home = require('fs').readFileSync(require('path').join(__dirname, '../www/index.html'), 'utf8');
@@ -294,7 +304,8 @@ const order = ['id="heroMonths"', 'id="months"', 'id="yearAhead"', 'id="ytabs"',
 assert(!home.includes('id="yearEntered"') && !home.includes('id="pay"'), 'year summary and home screen omit the repeated figures and payment reports');
 assert(order.every((id, i) => home.indexOf(id) > (i ? home.indexOf(order[i - 1]) : 0)), 'home keeps the three-month summary and calendar, then follows the earnings order');
 assert(home.includes('id="histFold"') && home.includes('id="hist"'), 'booking history still opens from its title');
-assert(require('../package.json').version === '1.5.13', 'note and payment-report removal is version 1.5.13');
+assert(home.includes('id="checkOn"') && home.includes('09:00') && home.includes('14:00') && home.includes('20:00') && home.includes('schedule.js'), 'settings show the daytime check hours');
+assert(require('../package.json').version === '1.5.14', 'daytime booking checks are version 1.5.14');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },
