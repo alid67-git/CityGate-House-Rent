@@ -149,6 +149,13 @@ h2{font-size:21px;margin-bottom:12px}
 #checkTimes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #checkTimes span{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:12px;background:var(--sea2);font-weight:700;font-size:14px}
 .helpbody{white-space:pre-wrap;font-size:14px;line-height:1.45}
+.verbtn{background:none;border:0;padding:0;min-height:44px;font:inherit;font-weight:650;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#verSheet{position:fixed;inset:0;background:rgba(8,24,32,.55);z-index:30;display:grid;align-items:end;justify-items:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#verSheet .card{width:min(720px,100%);max-height:82vh;overflow:auto}
+#verSheet h2{font-size:22px;margin-bottom:8px}
+.veritem{padding:12px 0;border-top:1px solid var(--line)}
+.veritem b{display:block;margin-bottom:4px}
+.veritem p{margin:0;color:var(--ink);font-size:15px;line-height:1.45}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal .wd{text-align:center;font-size:11px;color:var(--mute);padding:2px 0 4px}
 .cal button{min-height:44px;border-radius:10px;padding:3px 1px;background:var(--card);color:var(--ink);font-weight:650;display:grid;align-content:center;justify-items:center;gap:1px;line-height:1}
@@ -237,14 +244,14 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <button class="hide" type="button" id="loginBack" data-i18n="backToData">Kayıtlı verilere dön</button>
 <div class="err" id="lerr"></div>
 <p class="hint" style="color:#cfe4ec" data-i18n="passwordNote">Şifren yalnızca Club Miracle'a gönderilir; başka hiçbir sunucuya gitmez.</p>
-<p class="hint" id="loginVer" style="color:#cfe4ec"></p>
+<button type="button" class="hint verbtn" id="loginVer" style="color:#cfe4ec"></button>
 </form>
 </div>
 
 <div id="app" class="hide">
 <header class="hero"><div class="in">
 <div class="top"><small>Phuket · Club Miracle</small><div class="btns"><button id="refresh" data-i18n="refresh">↻ Yenile</button></div></div>
-<p class="hint" id="topVer" style="color:#d5e6ec;margin:6px 0 0"></p>
+<button type="button" class="hint verbtn" id="topVer" style="color:#d5e6ec;margin:6px 0 0"></button>
 <h1>Citygate P111</h1>
 <div class="lbl" id="curLbl">Üç ay · sana kalan</div>
 <div class="big" id="curNet">—</div>
@@ -351,7 +358,14 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <div class="hint" id="diagMsg"></div>
 <textarea id="diagOut" class="hide" readonly></textarea>
 </details>
-<p class="hint" id="appVer" style="margin-top:12px"></p>
+<button type="button" class="hint verbtn" id="appVer" style="margin-top:12px"></button>
+<div id="verSheet" class="hide" role="dialog" aria-modal="true" aria-labelledby="verTitle">
+<div class="card">
+<h2 id="verTitle" data-i18n="versionHistory">Sürüm geçmişi</h2>
+<div id="verList"></div>
+<button class="ghost" type="button" id="verClose" data-i18n="close" style="width:100%;margin-top:12px">Kapat</button>
+</div>
+</div>
 <button class="ghost" type="button" id="logout" data-i18n="logout" style="width:100%;margin-top:8px">Çıkış</button>
 </div>
 </section>
@@ -362,6 +376,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 
 <script src="i18n.js"></script>
+<script src="changelog.js"></script>
 <script src="backup.js"></script>
 <script src="schedule.js"></script>
 <script src="parse.js"></script>

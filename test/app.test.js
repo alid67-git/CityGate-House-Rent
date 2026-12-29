@@ -5,6 +5,7 @@ const REPORT = require('../www/report.js');
 const UPDATE = require('../www/update.js');
 const BACKUP = require('../www/backup.js');
 const SCHEDULE = require('../www/schedule.js');
+const CHANGELOG = require('../www/changelog.js');
 const I18N = require('../www/i18n.js');
 
 const dom = new JSDOM('');
@@ -305,7 +306,12 @@ assert(!home.includes('id="yearEntered"') && !home.includes('id="pay"'), 'year s
 assert(order.every((id, i) => home.indexOf(id) > (i ? home.indexOf(order[i - 1]) : 0)), 'home keeps the three-month summary and calendar, then follows the earnings order');
 assert(home.includes('id="histFold"') && home.includes('id="hist"'), 'booking history still opens from its title');
 assert(home.includes('id="checkOn"') && home.includes('09:00') && home.includes('14:00') && home.includes('20:00') && home.includes('schedule.js'), 'settings show the daytime check hours');
-assert(require('../package.json').version === '1.5.14', 'daytime booking checks are version 1.5.14');
+assert(home.includes('id="appVer"') && home.includes('id="verSheet"') && home.includes('changelog.js'), 'tapping the version opens the version history');
+const versions = CHANGELOG.ENTRIES.map(entry => entry.version);
+assert(versions[0] === require('../package.json').version && versions[versions.length - 1] === '1.0.0', 'version history runs from the current version back to 1.0.0');
+assert(CHANGELOG.ENTRIES.every(entry => entry.tr && entry.en && entry.th), 'every version note exists in Turkish, English, and Thai');
+assert(CHANGELOG.list('en')[0].text.indexOf('Tap the version') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
+assert(require('../package.json').version === '1.5.15', 'version history is version 1.5.15');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },
