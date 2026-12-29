@@ -8,9 +8,17 @@ on:
 permissions:
   contents: write
 
+# macos-latest currently maps to the macos-26 pool, which has been
+# cancelling this job after about 15 minutes with no runner assigned.
+# macos-15 is a separate pool and is enough for the unsigned Capacitor build.
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
