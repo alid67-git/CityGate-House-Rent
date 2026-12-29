@@ -1,6 +1,7 @@
 // What each app version changed, in Turkish, English, and Thai. Newest first.
 (function (root) {
   const ENTRIES = [
+    { version: '1.5.16', tr: 'Giriş ve ana sayfada Citygate P111 başlığı yer adı ve gelir satırıyla gösterilir.', en: 'The sign-in and home screens show the Citygate P111 title with the place and income line.', th: 'หน้าเข้าสู่ระบบและหน้าหลักแสดงชื่อ Citygate P111 พร้อมสถานที่และบรรทัดรายได้' },
     { version: '1.5.15', tr: 'Sürüme basınca her sürümde yapılanlar açılır.', en: 'Tap the version to see what each version changed.', th: 'แตะเวอร์ชันเพื่อดูว่าแต่ละเวอร์ชันเปลี่ยนอะไร' },
     { version: '1.5.14', tr: 'Telefon saatine göre 09:00, 14:00 ve 20:00’de rezervasyon kontrol edilir. Yeni, silinen veya değişen rezervasyon bildirim gönderir. Uygulama kapalıysa hatırlatma çıkar; kontrol uygulama açılınca yapılır.', en: 'Bookings are checked at 09:00, 14:00, and 20:00 on the phone clock. A new, removed, or changed booking sends a notification. If the app is closed, a reminder appears and the check runs when the app opens.', th: 'ตรวจการจองเวลา 09:00, 14:00 และ 20:00 ตามนาฬิกาโทรศัพท์ การจองใหม่ ที่ถูกลบ หรือที่เปลี่ยนจะแจ้งเตือน หากแอปปิดอยู่จะมีข้อความเตือน และการตรวจจะทำเมื่อเปิดแอป' },
     { version: '1.5.13', tr: 'Yıl özetindeki tekrar not ve boş ödeme raporları bölümü kaldırıldı.', en: 'The repeated year-summary note and the empty payment reports section were removed.', th: 'นำหมายเหตุสรุปปีที่ซ้ำและส่วนรายงานการจ่ายเงินที่ว่างออก' },

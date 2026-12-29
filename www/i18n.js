@@ -17,6 +17,7 @@
   };
   const STR = {
     tr: {
+      appTagline: 'Mülk sahibi geliri',
       loginLead: 'Club Miracle mülk sahibi hesabınla giriş yap.',
       username: 'Kullanıcı adı', password: 'Şifre', remember: 'Bu telefonda beni hatırla', login: 'Giriş yap', backToData: 'Kayıtlı verilere dön',
       passwordNote: 'Şifren yalnızca Club Miracle\'a gönderilir; başka hiçbir sunucuya gitmez.',
@@ -87,6 +88,7 @@
       newStayNotice: 'Yeni rezervasyon', removedStayNotice: 'Silinen rezervasyon', changedStayNotice: 'Değişen rezervasyon', newPayoutNotice: 'Yeni ödeme raporu', checkinWord: 'giriş'
     },
     en: {
+      appTagline: 'Owner income',
       loginLead: 'Sign in with your Club Miracle owner account.',
       username: 'Username', password: 'Password', remember: 'Remember me on this phone', login: 'Sign in', backToData: 'Show saved data',
       passwordNote: 'Your password is sent only to Club Miracle.',
@@ -157,6 +159,7 @@
       newStayNotice: 'New booking', removedStayNotice: 'Removed booking', changedStayNotice: 'Changed booking', newPayoutNotice: 'New payment report', checkinWord: 'check-in'
     },
     th: {
+      appTagline: 'รายได้เจ้าของ',
       loginLead: 'เข้าสู่ระบบด้วยบัญชีเจ้าของ Club Miracle',
       username: 'ชื่อผู้ใช้', password: 'รหัสผ่าน', remember: 'จดจำฉันในโทรศัพท์นี้', login: 'เข้าสู่ระบบ', backToData: 'แสดงข้อมูลที่บันทึก',
       passwordNote: 'รหัสผ่านถูกส่งไปที่ Club Miracle เท่านั้น',

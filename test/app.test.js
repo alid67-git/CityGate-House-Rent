@@ -310,8 +310,10 @@ assert(home.includes('id="appVer"') && home.includes('id="verSheet"') && home.in
 const versions = CHANGELOG.ENTRIES.map(entry => entry.version);
 assert(versions[0] === require('../package.json').version && versions[versions.length - 1] === '1.0.0', 'version history runs from the current version back to 1.0.0');
 assert(CHANGELOG.ENTRIES.every(entry => entry.tr && entry.en && entry.th), 'every version note exists in Turkish, English, and Thai');
-assert(CHANGELOG.list('en')[0].text.indexOf('Tap the version') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
-assert(require('../package.json').version === '1.5.15', 'version history is version 1.5.15');
+assert(CHANGELOG.list('en')[0].text.indexOf('The sign-in and home screens') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
+assert(home.includes('class="brand"') && home.includes('brand-unit') && home.includes('appTagline'), 'sign-in and home show the Citygate P111 title');
+assert(I18N.t('tr', 'appTagline') === 'Mülk sahibi geliri' && I18N.t('en', 'appTagline') === 'Owner income' && I18N.t('th', 'appTagline') === 'รายได้เจ้าของ', 'the title line exists in Turkish, English, and Thai');
+assert(require('../package.json').version === '1.5.16', 'version history is version 1.5.16');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },
