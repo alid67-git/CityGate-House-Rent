@@ -1,6 +1,6 @@
-// Hold the calendar months, then drag sideways to move the three-month window.
+// Hold the calendar months briefly, then drag sideways to move one month.
 (function (root) {
-  const HOLD_MS = 400;
+  const HOLD_MS = 160;
   const MOVE_CANCEL = 10;
   const DRAG_MIN = 40;
 
