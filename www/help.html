@@ -31,7 +31,7 @@ const TEXT = {
     title: 'Yardım',
     blocks: [
       ['Üç ay özeti', 'Üstteki büyük rakam bulunduğun ay ile sonraki iki ayın sana kalan netini toplar. Altındaki üç kutuda her ayın neti, dolu gecesi, doluluğu ve brüt kirası durur. Gece, doluluk ve brüt kutuları da bu üç ayın toplamıdır.'],
-      ['Takvim', 'Bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında o ayın net kazancı yazar. Takvimin altında dolu gün, doluluk yüzdesi ve brüt kira durur. Bir güne dokununca o günün durumu açılır. Oklarla üçlü pencere kayar.'],
+      ['Takvim', 'Bulunduğun ay, sonraki ay ve ondan sonraki ay yan yana durur. Ay adının hemen altında o ayın net kazancı yazar. Takvimin altında dolu gün, doluluk yüzdesi ve brüt kira durur. Bir güne dokununca o günün durumu açılır. Oklarla üçlü pencere kayar. Ayların üzerinde basılı tutup biraz bekleyince sağa veya sola sürükleyerek aylar kayar.'],
       ['Yıl görünümü', 'Takvimin altında yıl sonuna kadar ve sonraki yıl için rezerve gece, doluluk, brüt kira ve sana kalan net durur.'],
       ['Yıl özeti', '2024, 2025 ve 2026 sekmeleri seçilen yılın toplam gelirini gösterir. Ekstresi olan aylarda oda geliri ve ekstre neti kullanılır.'],
       ['Rapor', 'Yıllar sütun, halka ve çizgi grafikle karşılaştırılır. Aynı ay yıllar arasında renkli tabloda durur. Tüm aylar alt alta sıralanır. 2026’da kazanç olmayan aylar boş kalır. Aralık 2026 henüz bitmediyse portalın şu anki neti yıldızla eklenir. PDF raporu al aynı rakamları PDF yapar.'],
@@ -44,7 +44,7 @@ const TEXT = {
     title: 'Help',
     blocks: [
       ['Three-month summary', 'The large figure at the top adds your net for this month and the next two months. The three boxes under it show each month’s net, booked nights, occupancy, and gross rent. The night, occupancy, and gross boxes are the totals for those three months.'],
-      ['Calendar', 'This month, next month, and the month after sit side by side. Net earnings sit directly under the month name. Booked days, occupancy, and gross rent sit under the calendar. Tap a day for its status. The arrows move the three-month window.'],
+      ['Calendar', 'This month, next month, and the month after sit side by side. Net earnings sit directly under the month name. Booked days, occupancy, and gross rent sit under the calendar. Tap a day for its status. The arrows move the three-month window. Hold the months, wait a moment, then drag left or right to move them.'],
       ['Year view', 'Under the calendar, booked nights, occupancy, gross rent, and your net sit for the rest of the year and for the next year.'],
       ['Year summary', 'The 2024, 2025, and 2026 tabs show that year’s total income. Months with a statement use room income and the statement net.'],
       ['Report', 'Years are compared with bar, donut, and line charts. The same month sits in a colored table across years. Every month is listed in order. Months in 2026 with no earnings stay empty. While December 2026 is unfinished, the current portal net is added with a star. Get PDF report saves the same figures.'],
@@ -57,7 +57,7 @@ const TEXT = {
     title: 'ช่วยเหลือ',
     blocks: [
       ['สรุปสามเดือน', 'ตัวเลขใหญ่ด้านบนรวมยอดสุทธิของคุณของเดือนนี้กับอีกสองเดือนถัดไป กล่องสามกล่องด้านล่างแสดงยอดสุทธิ คืนที่จอง อัตราเข้าพัก และค่าเช่ารวมของแต่ละเดือน กล่องคืน อัตราเข้าพัก และยอดรวมเป็นผลรวมของสามเดือนนั้น'],
-      ['ปฏิทิน', 'เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน แตะวันเพื่อดูสถานะ ลูกศรเลื่อนหน้าต่างสามเดือน'],
+      ['ปฏิทิน', 'เดือนนี้ เดือนหน้า และเดือนถัดไปวางคู่กัน ยอดสุทธิอยู่ใต้ชื่อเดือน จำนวนวันที่จอง อัตราเข้าพัก และค่าเช่ารวมอยู่ใต้ปฏิทิน แตะวันเพื่อดูสถานะ ลูกศรเลื่อนหน้าต่างสามเดือน กดค้างที่เดือนสักครู่แล้วลากซ้ายหรือขวาเพื่อเลื่อนเดือน'],
       ['มุมมองปี', 'ใต้ปฏิทินแสดงคืนที่จอง อัตราเข้าพัก ค่าเช่ารวม และยอดสุทธิของคุณจนสิ้นปีและของปีถัดไป'],
       ['สรุปปี', 'แท็บ 2024 2025 และ 2026 แสดงรายได้รวมของปีที่เลือก เดือนที่มีใบแจ้งยอดใช้รายได้ห้องและยอดสุทธิของใบแจ้งยอด'],
       ['รายงาน', 'เปรียบเทียบปีด้วยกราฟแท่ง กราฟวง และกราฟเส้น เดือนเดียวกันของแต่ละปีอยู่ในตารางสี ทุกเดือนเรียงจากบนลงล่าง เดือนในปี 2026 ที่ไม่มีรายได้จะว่างไว้ ขณะที่ธันวาคม 2026 ยังไม่จบ ยอดสุทธิจากพอร์ทัลตอนนี้จะถูกเพิ่มพร้อมดอกจัน ปุ่มรับรายงาน PDF บันทึกตัวเลขชุดเดียวกัน'],
