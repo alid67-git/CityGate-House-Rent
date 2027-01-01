@@ -135,7 +135,10 @@ h2{font-size:21px;margin-bottom:12px}
 .calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .calnav b{font-size:18px}
 .calnav button{min-width:44px;background:var(--sea2);color:var(--ink)}
-.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;touch-action:pan-y;transition:transform .18s ease}
+.months.armed{outline:2px solid var(--coral);outline-offset:2px;border-radius:12px}
+.months.dragging{transition:none;cursor:grabbing;user-select:none}
+#calCard{padding:10px;overflow:hidden}
 .month{background:var(--sea2);border-radius:10px;padding:4px}
 .month h3{font-size:11px;line-height:1.2}
 .month .net{display:block;margin:2px 0 4px;color:var(--coral);font-size:12px;font-weight:750}
@@ -150,7 +153,6 @@ h2{font-size:21px;margin-bottom:12px}
 .month .cal button .dn{font-size:9px}
 .month .cal button small{font-size:7px}
 .month .cal button .px{font-size:7px;overflow:visible}
-#calCard{padding:10px}
 .fold{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px 8px}
 .fold summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 .fold .hint{margin:0 0 8px}
@@ -393,6 +395,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <script src="changelog.js"></script>
 <script src="backup.js"></script>
 <script src="schedule.js"></script>
+<script src="caldrag.js"></script>
 <script src="parse.js"></script>
 <script src="ledger.js"></script>
 <script src="report.js"></script>

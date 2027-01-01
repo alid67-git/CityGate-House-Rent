@@ -722,6 +722,8 @@
       cards.push(`<article class="month"><h3>${esc(AYU()[m - 1])} ${y}</h3><b class="net">฿ ${fmt(net)}<small>${esc(t('netWord'))} · ${esc(t('netLeft'))}</small></b><div class="cal">${grid.html}</div><div class="mstats"><div><b>${nights}</b><span>${esc(t('daysFull'))}</span></div><div><b>%${occ}</b><span>${esc(t('occupancy'))}</span></div><div><b>฿${fmt(gross)}</b><span>${esc(t('grossWord'))}</span></div></div></article>`);
     }
     $('months').innerHTML = cards.join('');
+    $('months').style.transform = '';
+    $('months').classList.remove('armed', 'dragging');
     const picked = selDay && map[selDay];
     if (selDay) {
       $('dayInfo').textContent = trDate(selDay) + ' · ' + (picked ? statusText(picked.status) + (picked.price ? ' · ฿' + fmt2(picked.price) : '') : t('noDayData'));
@@ -1012,20 +1014,77 @@
     fillLedgerForm(index);
   }
 
+  function shiftCalendar(step) {
+    if (!step) return;
+    if (!cal) {
+      const today = new Date();
+      cal = { y: today.getFullYear(), m: today.getMonth() + 1 };
+    }
+    const d = new Date(cal.y, cal.m - 1 + step, 1);
+    cal = { y: d.getFullYear(), m: d.getMonth() + 1 };
+    selDay = null;
+    renderCalendar();
+  }
+
+  let calHold = null;
+  let ignoreDayClick = false;
+  const monthsEl = $('months');
+  monthsEl.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (calHold) clearTimeout(calHold.timer);
+    calHold = { id: e.pointerId, x: e.clientX, y: e.clientY, held: false, dx: 0, dy: 0, timer: 0 };
+    calHold.timer = setTimeout(() => {
+      if (!calHold || calHold.id !== e.pointerId) return;
+      calHold.held = true;
+      monthsEl.classList.add('armed');
+      try { monthsEl.setPointerCapture(e.pointerId); } catch (err) {}
+    }, CALDRAG.HOLD_MS);
+  });
+  monthsEl.addEventListener('pointermove', e => {
+    if (!calHold || e.pointerId !== calHold.id) return;
+    const dx = e.clientX - calHold.x;
+    const dy = e.clientY - calHold.y;
+    if (!calHold.held) {
+      if (CALDRAG.movedTooFar(dx, dy)) {
+        clearTimeout(calHold.timer);
+        calHold = null;
+      }
+      return;
+    }
+    calHold.dx = dx;
+    calHold.dy = dy;
+    monthsEl.classList.add('dragging');
+    monthsEl.style.transform = 'translateX(' + dx + 'px)';
+    e.preventDefault();
+  });
+  function endCalendarHold(e) {
+    if (!calHold || (e && e.pointerId !== calHold.id)) return;
+    clearTimeout(calHold.timer);
+    const step = CALDRAG.stepForDrag(calHold.dx, calHold.dy, calHold.held);
+    const held = calHold.held;
+    calHold = null;
+    monthsEl.classList.remove('armed', 'dragging');
+    monthsEl.style.transform = '';
+    if (held) {
+      ignoreDayClick = true;
+      setTimeout(() => { ignoreDayClick = false; }, 500);
+    }
+    if (step) shiftCalendar(step);
+  }
+  monthsEl.addEventListener('pointerup', endCalendarHold);
+  monthsEl.addEventListener('pointercancel', endCalendarHold);
+
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b) {
       if (b.dataset.y) { selYear = b.dataset.y; render(); }
       if (b.dataset.hy) { histYear = b.dataset.hy; renderHistory(); }
       if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p) openReport((p.links && p.links[0]) || '', p); }
-      if (b.dataset.day) { selDay = b.dataset.day; renderCalendar(); }
-      if (b.id === 'calPrev' || b.id === 'calNext') {
-        const step = b.id === 'calNext' ? 1 : -1;
-        const d = new Date(cal.y, cal.m - 1 + step, 1);
-        cal = { y: d.getFullYear(), m: d.getMonth() + 1 };
-        selDay = null;
-        renderCalendar();
+      if (b.dataset.day) {
+        if (ignoreDayClick) { ignoreDayClick = false; return; }
+        selDay = b.dataset.day; renderCalendar();
       }
+      if (b.id === 'calPrev' || b.id === 'calNext') shiftCalendar(b.id === 'calNext' ? 1 : -1);
     }
     const art = e.target.closest('[data-led]');
     if (art) {

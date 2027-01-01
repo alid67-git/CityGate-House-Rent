@@ -6,6 +6,7 @@ const UPDATE = require('../www/update.js');
 const BACKUP = require('../www/backup.js');
 const SCHEDULE = require('../www/schedule.js');
 const CHANGELOG = require('../www/changelog.js');
+const CALDRAG = require('../www/caldrag.js');
 const I18N = require('../www/i18n.js');
 
 const dom = new JSDOM('');
@@ -310,10 +311,15 @@ assert(home.includes('id="appVer"') && home.includes('id="verSheet"') && home.in
 const versions = CHANGELOG.ENTRIES.map(entry => entry.version);
 assert(versions[0] === require('../package.json').version && versions[versions.length - 1] === '1.0.0', 'version history runs from the current version back to 1.0.0');
 assert(CHANGELOG.ENTRIES.every(entry => entry.tr && entry.en && entry.th), 'every version note exists in Turkish, English, and Thai');
-assert(CHANGELOG.list('en')[0].text.indexOf('The sign-in and home screens') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
+assert(CHANGELOG.list('en')[0].text.indexOf('Hold the calendar months') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
 assert(home.includes('class="brand"') && home.includes('brand-unit') && home.includes('appTagline'), 'sign-in and home show the Citygate P111 title');
 assert(I18N.t('tr', 'appTagline') === 'Mülk sahibi geliri' && I18N.t('en', 'appTagline') === 'Owner income' && I18N.t('th', 'appTagline') === 'รายได้เจ้าของ', 'the title line exists in Turkish, English, and Thai');
-assert(require('../package.json').version === '1.5.16', 'version history is version 1.5.16');
+assert(CALDRAG.stepForDrag(-80, 4, true) === 1 && CALDRAG.stepForDrag(80, -3, true) === -1, 'a sideways drag after the hold moves the calendar');
+assert(CALDRAG.stepForDrag(-80, 4, false) === 0 && CALDRAG.stepForDrag(-20, 0, true) === 0 && CALDRAG.stepForDrag(-50, 70, true) === 0, 'a short move, a move before the hold, or a vertical drag does not change the month');
+assert(CALDRAG.movedTooFar(12, 0) && !CALDRAG.movedTooFar(3, 3), 'moving before the hold cancels the calendar drag');
+assert(home.includes('caldrag.js') && home.includes('touch-action:pan-y'), 'the calendar months can be held and dragged');
+assert(I18N.t('tr', 'dayBookedCount').indexOf('basılı tutup') > 0 && I18N.t('en', 'dayBookedCount').indexOf('Hold the months') > 0 && I18N.t('th', 'dayBookedCount').indexOf('กดค้าง') > 0, 'the calendar hint explains the hold and drag in each language');
+assert(require('../package.json').version === '1.5.17', 'version history is version 1.5.17');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },
