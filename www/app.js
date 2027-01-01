@@ -696,18 +696,15 @@
     return { html, known, booked, gross, dim };
   }
 
-  function renderCalendar() {
+  function calendarCards(startY, startM, count) {
     const today = new Date();
     const tIso = isoOf(today.getFullYear(), today.getMonth() + 1, today.getDate());
-    if (!cal) cal = { y: today.getFullYear(), m: today.getMonth() + 1 };
-    const last = new Date(cal.y, cal.m + 1, 1);
-    $('calTitle').textContent = AYU()[cal.m - 1] + ' ' + cal.y + ' – ' + AYU()[last.getMonth()] + ' ' + last.getFullYear();
     const map = {};
     (data.days || []).forEach(d => { map[d.date] = d; });
     const cards = [];
     let known = 0, booked = 0;
-    for (let k = 0; k < 3; k++) {
-      const dt = new Date(cal.y, cal.m - 1 + k, 1);
+    for (let k = 0; k < count; k++) {
+      const dt = new Date(startY, startM - 1 + k, 1);
       const y = dt.getFullYear(), m = dt.getMonth() + 1;
       const grid = monthGrid(y, m, map, tIso);
       known += grid.known;
@@ -721,9 +718,21 @@
       const net = look ? look.net : Math.round(gross * ratio);
       cards.push(`<article class="month"><h3>${esc(AYU()[m - 1])} ${y}</h3><b class="net">฿ ${fmt(net)}<small>${esc(t('netWord'))} · ${esc(t('netLeft'))}</small></b><div class="cal">${grid.html}</div><div class="mstats"><div><b>${nights}</b><span>${esc(t('daysFull'))}</span></div><div><b>%${occ}</b><span>${esc(t('occupancy'))}</span></div><div><b>฿${fmt(gross)}</b><span>${esc(t('grossWord'))}</span></div></div></article>`);
     }
-    $('months').innerHTML = cards.join('');
+    return { html: cards.join(''), known, booked, map };
+  }
+
+  function renderCalendar() {
+    const today = new Date();
+    const tIso = isoOf(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    if (!cal) cal = { y: today.getFullYear(), m: today.getMonth() + 1 };
+    const last = new Date(cal.y, cal.m + 1, 1);
+    $('calTitle').textContent = AYU()[cal.m - 1] + ' ' + cal.y + ' – ' + AYU()[last.getMonth()] + ' ' + last.getFullYear();
+    const built = calendarCards(cal.y, cal.m, 3);
+    const known = built.known, booked = built.booked, map = built.map;
+    calSlide = false;
+    $('months').innerHTML = built.html;
     $('months').style.transform = '';
-    $('months').classList.remove('armed', 'dragging');
+    $('months').classList.remove('armed', 'dragging', 'sliding');
     const picked = selDay && map[selDay];
     if (selDay) {
       $('dayInfo').textContent = trDate(selDay) + ' · ' + (picked ? statusText(picked.status) + (picked.price ? ' · ฿' + fmt2(picked.price) : '') : t('noDayData'));
@@ -1014,22 +1023,68 @@
     fillLedgerForm(index);
   }
 
+  let calSlide = false;
+  let calSlideTimer = 0;
+
+  function playMonthSlide(step, from) {
+    const months = $('months');
+    const sample = months.querySelector('.month');
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!sample || reduce) { renderCalendar(); return; }
+    const cardW = sample.getBoundingClientRect().width;
+    const gap = 4;
+    const unit = cardW + gap;
+    const origin = step > 0 ? from : cal;
+    const built = calendarCards(origin.y, origin.m, 4);
+    months.classList.remove('armed', 'dragging');
+    months.classList.add('sliding');
+    months.innerHTML = '<div class="month-track">' + built.html + '</div>';
+    const track = months.querySelector('.month-track');
+    Array.prototype.forEach.call(track.children, card => { card.style.width = cardW + 'px'; });
+    track.style.width = (cardW * 4 + gap * 3) + 'px';
+    const fromX = step > 0 ? 0 : -unit;
+    const toX = step > 0 ? -unit : 0;
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(' + fromX + 'px)';
+    calSlide = true;
+    const finish = () => {
+      if (!calSlide) return;
+      clearTimeout(calSlideTimer);
+      renderCalendar();
+    };
+    track.addEventListener('transitionend', ev => {
+      if (ev.target !== track || ev.propertyName !== 'transform') return;
+      finish();
+    });
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!calSlide) return;
+        track.style.transition = 'transform .38s cubic-bezier(.22,.8,.24,1)';
+        track.style.transform = 'translateX(' + toX + 'px)';
+      });
+    });
+    clearTimeout(calSlideTimer);
+    calSlideTimer = setTimeout(finish, 520);
+  }
+
   function shiftCalendar(step) {
-    if (!step) return;
+    if (!step || calSlide) return;
     if (!cal) {
       const today = new Date();
       cal = { y: today.getFullYear(), m: today.getMonth() + 1 };
     }
+    const from = { y: cal.y, m: cal.m };
     const d = new Date(cal.y, cal.m - 1 + step, 1);
     cal = { y: d.getFullYear(), m: d.getMonth() + 1 };
     selDay = null;
-    renderCalendar();
+    playMonthSlide(step, from);
   }
 
   let calHold = null;
   let ignoreDayClick = false;
   const monthsEl = $('months');
   monthsEl.addEventListener('pointerdown', e => {
+    if (calSlide) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (calHold) clearTimeout(calHold.timer);
     calHold = { id: e.pointerId, x: e.clientX, y: e.clientY, held: false, dx: 0, dy: 0, timer: 0 };
@@ -1054,7 +1109,6 @@
     calHold.dx = dx;
     calHold.dy = dy;
     monthsEl.classList.add('dragging');
-    monthsEl.style.transform = 'translateX(' + dx + 'px)';
     e.preventDefault();
   });
   function endCalendarHold(e) {
@@ -1064,7 +1118,6 @@
     const held = calHold.held;
     calHold = null;
     monthsEl.classList.remove('armed', 'dragging');
-    monthsEl.style.transform = '';
     if (held) {
       ignoreDayClick = true;
       setTimeout(() => { ignoreDayClick = false; }, 500);
@@ -1081,7 +1134,7 @@
       if (b.dataset.hy) { histYear = b.dataset.hy; renderHistory(); }
       if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p) openReport((p.links && p.links[0]) || '', p); }
       if (b.dataset.day) {
-        if (ignoreDayClick) { ignoreDayClick = false; return; }
+        if (ignoreDayClick || calSlide) { ignoreDayClick = false; return; }
         selDay = b.dataset.day; renderCalendar();
       }
       if (b.id === 'calPrev' || b.id === 'calNext') shiftCalendar(b.id === 'calNext' ? 1 : -1);

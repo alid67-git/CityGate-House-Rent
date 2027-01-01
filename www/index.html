@@ -135,9 +135,12 @@ h2{font-size:21px;margin-bottom:12px}
 .calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .calnav b{font-size:18px}
 .calnav button{min-width:44px;background:var(--sea2);color:var(--ink)}
-.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;touch-action:pan-y;transition:transform .18s ease}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;touch-action:pan-y}
 .months.armed{outline:2px solid var(--coral);outline-offset:2px;border-radius:12px}
-.months.dragging{transition:none;cursor:grabbing;user-select:none}
+.months.dragging{cursor:grabbing;user-select:none}
+.months.sliding{display:block;overflow:hidden}
+.month-track{display:flex;gap:4px;will-change:transform}
+.month-track .month{box-sizing:border-box;flex:0 0 auto}
 #calCard{padding:10px;overflow:hidden}
 .month{background:var(--sea2);border-radius:10px;padding:4px}
 .month h3{font-size:11px;line-height:1.2}
