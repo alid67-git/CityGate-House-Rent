@@ -165,6 +165,16 @@ h2{font-size:21px;margin-bottom:12px}
 #checkTimes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #checkTimes span{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:12px;background:var(--sea2);font-weight:700;font-size:14px}
 .helpbody{white-space:pre-wrap;font-size:14px;line-height:1.45}
+#moduleList{display:grid;gap:8px;margin-top:8px}
+.modrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--sea2)}
+.modrow.off{opacity:.55}
+.modrow .mark{width:28px;height:28px;border-radius:9px;background:var(--card);display:grid;place-items:center;color:var(--sea)}
+.modrow .mark svg,.modrow button svg{width:16px;height:16px;display:block}
+.modrow b{font-size:14px}
+.modrow small{display:block;color:var(--mute);font-size:11px;font-weight:650}
+.modbtns{display:flex;gap:4px}
+.modbtns button{min-width:40px;min-height:40px;padding:0;background:var(--card);color:var(--ink);display:grid;place-items:center}
+.modbtns button:disabled{opacity:.35}
 .verbtn{background:none;border:0;padding:0;min-height:44px;font:inherit;font-weight:650;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px}
 #verSheet{position:fixed;inset:0;background:rgba(8,24,32,.55);z-index:30;display:grid;align-items:end;justify-items:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #verSheet .card{width:min(720px,100%);max-height:82vh;overflow:auto}
@@ -286,7 +296,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div></header>
 
 <main>
-<section><h2 data-i18n="calendar">Takvim</h2>
+<section data-module="calendar"><h2 data-i18n="calendar">Takvim</h2>
 <div class="card" id="calCard">
 <div class="calnav"><button type="button" id="calPrev" aria-label="Önceki ay">‹</button><b id="calTitle">Takvim</b><button type="button" id="calNext" aria-label="Sonraki ay">›</button></div>
 <div class="months" id="months"></div>
@@ -296,9 +306,17 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <div class="stays" id="stays" style="margin-top:10px"></div>
 </section>
 
-<section><h2 data-i18n="yearLook">Yıl görünümü</h2><div class="out" id="yearAhead"></div></section>
+<section data-module="history">
+<details class="fold" id="histFold">
+<summary data-i18n="history">Rezervasyon geçmişi</summary>
+<p class="hint" id="histWhen"></p>
+<div class="hist" id="hist"></div>
+</details>
+</section>
 
-<section>
+<section data-module="year"><h2 data-i18n="yearLook">Yıl görünümü</h2><div class="out" id="yearAhead"></div></section>
+
+<section data-module="summary">
 <h2 id="yrTitle">Yıl özeti</h2>
 <div class="ytabs" id="ytabs"></div>
 <div class="yr">
@@ -310,7 +328,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 </section>
 
-<section>
+<section data-module="report">
 <h2 data-i18n="reportTitle">Rapor</h2>
 <p class="hint" id="reportHint" style="margin-top:-4px">Ekstre rakamlarının yıllık ve aylık karşılaştırması. Ortalama, yalnızca ekstresi olan aylardan hesaplanır.</p>
 <div id="reportBody"></div>
@@ -318,7 +336,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <p class="hint" id="reportMsg"></p>
 </section>
 
-<section>
+<section data-module="ledger">
 <h2 data-i18n="ledgerTitle">P111 ekstre gelirleri</h2>
 <p class="hint" id="ledNote" style="margin-top:-4px">Citygate P111 ekstreleri. Portal tahmini değil, ekstre netidir.</p>
 <div class="yr" id="ledSum"></div>
@@ -342,14 +360,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 </section>
 
-<section>
-<details class="fold" id="histFold">
-<summary data-i18n="history">Rezervasyon geçmişi</summary>
-<div class="hist" id="hist"></div>
-</details>
-</section>
-
-<section>
+<section data-module="settings">
 <h2 data-i18n="settings">Ayarlar</h2>
 <div class="card">
 <p class="hint" style="margin-top:0" data-i18n="language">Dil</p>
@@ -365,6 +376,9 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 </div>
 <div id="checkTimes" aria-hidden="true"><span>09:00</span><span>14:00</span><span>20:00</span></div>
 <p class="hint" id="checkHint" data-i18n="checkHint">Telefon saatine göre 09:00, 14:00 ve 20:00’de bakılır. Yeni, silinen veya değişen rezervasyon olursa bildirim gelir. Uygulama kapalıysa bu saatlerde hatırlatma çıkar; kontrol uygulama açılınca yapılır.</p>
+<p class="hint" style="margin-top:14px" data-i18n="moduleOrder">Bölüm sırası</p>
+<p class="hint" data-i18n="moduleOrderHint">Oklarla yukarı veya aşağı taşı. Göz ile bölümü gizle veya yeniden göster. Ayarlar en altta kalır.</p>
+<div id="moduleList"></div>
 <details class="fold" style="margin-top:12px">
 <summary data-i18n="help">Yardım</summary>
 <p class="helpbody" id="helpBody"></p>
@@ -399,6 +413,7 @@ textarea{width:100%;min-height:120px;font-size:12px;border-radius:10px;border:1p
 <script src="backup.js"></script>
 <script src="schedule.js"></script>
 <script src="caldrag.js"></script>
+<script src="layout.js"></script>
 <script src="parse.js"></script>
 <script src="ledger.js"></script>
 <script src="report.js"></script>

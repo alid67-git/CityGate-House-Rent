@@ -7,6 +7,7 @@ const BACKUP = require('../www/backup.js');
 const SCHEDULE = require('../www/schedule.js');
 const CHANGELOG = require('../www/changelog.js');
 const CALDRAG = require('../www/caldrag.js');
+const LAYOUT = require('../www/layout.js');
 const I18N = require('../www/i18n.js');
 
 const dom = new JSDOM('');
@@ -302,7 +303,7 @@ assert(SCHEDULE.nextDue(evening).getTime() === new Date(2026, 11, 29, 9, 0).getT
 assert(I18N.t('tr', 'backToData') === 'Kayıtlı verilere dön' && I18N.t('tr', 'login') === 'Giriş yap', 'session warning can open sign-in');
 assert(Object.keys(I18N.STR.tr).every(k => I18N.STR.en[k] && I18N.STR.th[k]), 'every Turkish string has English and Thai');
 const home = require('fs').readFileSync(require('path').join(__dirname, '../www/index.html'), 'utf8');
-const order = ['id="heroMonths"', 'id="months"', 'id="yearAhead"', 'id="ytabs"', 'id="reportBody"', 'id="ledSum"', 'id="hist"', 'id="langs"'];
+const order = ['id="heroMonths"', 'id="months"', 'id="hist"', 'id="yearAhead"', 'id="ytabs"', 'id="reportBody"', 'id="ledSum"', 'id="langs"'];
 assert(!home.includes('id="yearEntered"') && !home.includes('id="pay"'), 'year summary and home screen omit the repeated figures and payment reports');
 assert(order.every((id, i) => home.indexOf(id) > (i ? home.indexOf(order[i - 1]) : 0)), 'home keeps the three-month summary and calendar, then follows the earnings order');
 assert(home.includes('id="histFold"') && home.includes('id="hist"'), 'booking history still opens from its title');
@@ -311,7 +312,7 @@ assert(home.includes('id="appVer"') && home.includes('id="verSheet"') && home.in
 const versions = CHANGELOG.ENTRIES.map(entry => entry.version);
 assert(versions[0] === require('../package.json').version && versions[versions.length - 1] === '1.0.0', 'version history runs from the current version back to 1.0.0');
 assert(CHANGELOG.ENTRIES.every(entry => entry.tr && entry.en && entry.th), 'every version note exists in Turkish, English, and Thai');
-assert(CHANGELOG.list('en')[0].text.indexOf('The calendar slides in one new month') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
+assert(CHANGELOG.list('en')[0].text.indexOf('Booking history sits under the calendar') === 0 && CHANGELOG.list('th')[0].version === versions[0], 'version history follows the selected language');
 assert(home.includes('class="brand"') && home.includes('brand-unit') && home.includes('appTagline'), 'sign-in and home show the Citygate P111 title');
 assert(I18N.t('tr', 'appTagline') === 'Mülk sahibi geliri' && I18N.t('en', 'appTagline') === 'Owner income' && I18N.t('th', 'appTagline') === 'รายได้เจ้าของ', 'the title line exists in Turkish, English, and Thai');
 assert(CALDRAG.stepForDrag(-80, 4, true) === 1 && CALDRAG.stepForDrag(80, -3, true) === -1, 'a sideways drag after the hold moves the calendar');
@@ -322,7 +323,12 @@ assert(CALDRAG.HOLD_MS <= 200, 'the calendar hold is short');
 assert(!require('fs').readFileSync(require('path').join(__dirname, '../www/app.js'), 'utf8').includes("translateX(' + dx"), 'a calendar drag does not slide the three months together');
 assert(require('fs').readFileSync(require('path').join(__dirname, '../www/app.js'), 'utf8').includes('playMonthSlide'), 'a month change slides in one month');
 assert(I18N.t('tr', 'dayBookedCount').indexOf('basılı tutup') > 0 && I18N.t('en', 'dayBookedCount').indexOf('Hold the months') > 0 && I18N.t('th', 'dayBookedCount').indexOf('กดค้าง') > 0, 'the calendar hint explains the hold and drag in each language');
-assert(require('../package.json').version === '1.5.18', 'version history is version 1.5.18');
+assert(home.includes('id="moduleList"') && home.includes('layout.js') && home.includes('data-module="history"'), 'settings can reorder and hide home sections');
+assert(LAYOUT.normalize(null).order.join(',') === 'calendar,history,year,summary,report,ledger', 'booking history starts directly after the calendar');
+assert(LAYOUT.move(LAYOUT.normalize(null), 'history', 1).order[2] === 'history', 'a section can move down');
+assert(LAYOUT.toggle(LAYOUT.normalize(null), 'report').hidden.report === true, 'a section can be hidden');
+assert(I18N.t('tr', 'moduleOrder') === 'Bölüm sırası' && I18N.t('en', 'moduleHide') === 'Hide' && I18N.t('th', 'moduleShow') === 'แสดง', 'module order controls exist in Turkish, English, and Thai');
+assert(require('../package.json').version === '1.5.19', 'version history is version 1.5.19');
 const gapDays = [
   { date: '2026-12-30', status: 'Booked', price: 1000 },
   { date: '2026-12-31', status: 'Booked', price: 1000 },

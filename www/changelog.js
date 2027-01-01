@@ -1,6 +1,7 @@
 // What each app version changed, in Turkish, English, and Thai. Newest first.
 (function (root) {
   const ENTRIES = [
+    { version: '1.5.19', tr: 'Rezervasyon geçmişi takvimin altına alındı ve son kontrol saatini gösterir. Ayarlardan bölüm sırası değişir, bölüm gizlenebilir.', en: 'Booking history sits under the calendar and shows the last check time. Settings can reorder sections and hide them.', th: 'ประวัติการจองอยู่ใต้ปฏิทินและแสดงเวลาตรวจล่าสุด ตั้งค่าสามารถจัดลำดับส่วนและซ่อนส่วนได้' },
     { version: '1.5.18', tr: 'Takvim bir ay kayarken yeni ay yumuşakça girer. Ayların üzerinde kısa süre basılı tutmak yeter.', en: 'The calendar slides in one new month. A short hold on the months is enough.', th: 'ปฏิทินเลื่อนเข้ามาทีละเดือนอย่างนุ่มนวล กดค้างที่เดือนสั้น ๆ ก็พอ' },
     { version: '1.5.17', tr: 'Takvim aylarının üzerinde basılı tutup sağa veya sola sürükleyince aylar kayar.', en: 'Hold the calendar months, then drag left or right to move them.', th: 'กดค้างที่เดือนในปฏิทินแล้วลากซ้ายหรือขวาเพื่อเลื่อนเดือน' },
     { version: '1.5.16', tr: 'Giriş ve ana sayfada Citygate P111 başlığı yer adı ve gelir satırıyla gösterilir.', en: 'The sign-in and home screens show the Citygate P111 title with the place and income line.', th: 'หน้าเข้าสู่ระบบและหน้าหลักแสดงชื่อ Citygate P111 พร้อมสถานที่และบรรทัดรายได้' },

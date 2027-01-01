@@ -34,6 +34,7 @@
   let data = null, selYear = null, creds = null, sessionNotice = '';
   let ledgers = LEDGER.mergeLedgers(null), ledgerYear = 2026, ledger = ledgers[2026], ledgerFormYear = null, cal = null, selDay = null, openLed = null;
   let history = [], pdfSaved = {}, backupMeta = null, histYear = null;
+  let moduleLayout = LAYOUT.normalize(null);
   let checksOn = true, lastCheckSlot = 0, checkTimer = null, refreshing = false;
 
   function deviceOffline() {
@@ -268,6 +269,7 @@
     const events = BACKUP.diffStays(prev, next);
     if (events.length) {
       history = BACKUP.dedupeHistory(BACKUP.mergeHistory(history, events, 500));
+      histYear = BACKUP.historyYears(history)[0] || histYear;
       await store.set('history', JSON.stringify(history));
       for (const ev of events) {
         const s = ev.stay || {};
@@ -529,17 +531,71 @@
     renderCalendar();
     renderLedger();
     renderReport();
-    renderHistory();
     applyI18n();
+    renderHistory();
+    applyModuleLayout();
     if (sessionNotice) showBackup(sessionNotice, true, true);
     else showBackup();
 
     $('note').textContent = '';
   }
 
+  const MODULE_ICON = {
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 5v5h5"/><path d="M12 8v5l3 2"/></svg>',
+    year: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
+    summary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M8 8h5"/></svg>',
+    report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19V10M12 19V5M19 19v-6"/></svg>',
+    ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>'
+  };
+  const MODULE_LABEL = {
+    calendar: 'calendar', history: 'history', year: 'yearLook', summary: 'yearSummaryTitle', report: 'reportTitle', ledger: 'ledgerTitle'
+  };
+
+  function applyModuleLayout() {
+    const main = document.querySelector('main');
+    const settings = main && main.querySelector('[data-module="settings"]');
+    if (!main || !settings) return;
+    moduleLayout = LAYOUT.normalize(moduleLayout);
+    moduleLayout.order.forEach(id => {
+      const section = main.querySelector('[data-module="' + id + '"]');
+      if (!section) return;
+      section.classList.toggle('hide', !!moduleLayout.hidden[id]);
+      main.insertBefore(section, settings);
+    });
+    renderModuleList();
+  }
+
+  function renderModuleList() {
+    const box = $('moduleList');
+    if (!box) return;
+    moduleLayout = LAYOUT.normalize(moduleLayout);
+    box.innerHTML = moduleLayout.order.map((id, index) => {
+      const hidden = !!moduleLayout.hidden[id];
+      const up = index === 0 ? ' disabled' : '';
+      const down = index === moduleLayout.order.length - 1 ? ' disabled' : '';
+      return `<div class="modrow${hidden ? ' off' : ''}"><span class="mark">${MODULE_ICON[id]}</span><b>${esc(t(MODULE_LABEL[id]))}${hidden ? `<small>${esc(t('moduleHidden'))}</small>` : ''}</b><span class="modbtns"><button type="button" data-mod-up="${id}" aria-label="${esc(t('moduleUp'))}"${up}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" data-mod-down="${id}" aria-label="${esc(t('moduleDown'))}"${down}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 10l6 6 6-6"/></svg></button><button type="button" data-mod-hide="${id}" aria-label="${esc(hidden ? t('moduleShow') : t('moduleHide'))}" aria-pressed="${hidden ? 'true' : 'false'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${hidden ? '<path d="M3 3l18 18"/><path d="M10.6 10.6A2 2 0 0 0 12 16a2 2 0 0 0 1.4-.6"/><path d="M9.9 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a16 16 0 0 1-3.2 4.4M6.1 6.1A16 16 0 0 0 2 12c1 2.5 5 7 10 7a10 10 0 0 0 4.2-.9"/>' : '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'}</svg></button></span></div>`;
+    }).join('');
+  }
+
+  async function saveModuleLayout() {
+    moduleLayout = LAYOUT.normalize(moduleLayout);
+    await store.set('moduleLayout', JSON.stringify(moduleLayout));
+    applyModuleLayout();
+  }
+
+  function historyWhenText() {
+    const at = data && data.fetchedAt ? new Date(data.fetchedAt) : null;
+    if (!at || isNaN(at.getTime())) return t('historyNoCheck');
+    const day = at.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
+    const clock = at.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+    return t('historyChecked') + ' · ' + day + ' · ' + clock;
+  }
+
   function renderHistory() {
     const box = $('hist');
     if (!box) return;
+    if ($('histWhen')) $('histWhen').textContent = historyWhenText();
     history = BACKUP.dedupeHistory(history);
     if (!history.length) {
       box.innerHTML = `<p class="hint">${esc(t('historyEmpty'))}</p>`;
@@ -562,9 +618,8 @@
     const yearButtons = years.length
       ? `<div class="ytabs">${years.map(year => `<button type="button" data-hy="${esc(year)}" aria-pressed="${year === histYear}">${esc(year)}</button>`).join('')}</div>`
       : '';
-    box.innerHTML =
-      `<table><thead><tr><th>${esc(t('histDate'))}</th><th>${esc(t('histKind'))}</th><th>${esc(t('histStay'))}</th><th class="r">${esc(t('nights'))}</th><th class="r">${esc(t('histAmount'))}</th></tr></thead><tbody>${rows}</tbody></table>` +
-      yearButtons;
+    box.innerHTML = yearButtons +
+      `<table><thead><tr><th>${esc(t('histDate'))}</th><th>${esc(t('histKind'))}</th><th>${esc(t('histStay'))}</th><th class="r">${esc(t('nights'))}</th><th class="r">${esc(t('histAmount'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   async function refresh() {
@@ -1132,6 +1187,9 @@
     if (b) {
       if (b.dataset.y) { selYear = b.dataset.y; render(); }
       if (b.dataset.hy) { histYear = b.dataset.hy; renderHistory(); }
+      if (b.dataset.modUp) { moduleLayout = LAYOUT.move(moduleLayout, b.dataset.modUp, -1); saveModuleLayout(); }
+      if (b.dataset.modDown) { moduleLayout = LAYOUT.move(moduleLayout, b.dataset.modDown, 1); saveModuleLayout(); }
+      if (b.dataset.modHide) { moduleLayout = LAYOUT.toggle(moduleLayout, b.dataset.modHide); saveModuleLayout(); }
       if (b.dataset.pdf) { const p = (data.payouts || [])[+b.dataset.pdf]; if (p) openReport((p.links && p.links[0]) || '', p); }
       if (b.dataset.day) {
         if (ignoreDayClick || calSlide) { ignoreDayClick = false; return; }
@@ -1367,9 +1425,11 @@
   (async function boot() {
     checkUpdate();
     lang = I18N.norm(await store.get('lang'));
+    try { moduleLayout = LAYOUT.normalize(JSON.parse((await store.get('moduleLayout')) || 'null')); } catch (e) { moduleLayout = LAYOUT.normalize(null); }
     checksOn = (await store.get('stayChecks')) !== '0';
     lastCheckSlot = Number(await store.get('lastCheckSlot')) || 0;
     applyI18n();
+    applyModuleLayout();
     try {
       const savedHistory = JSON.parse((await store.get('history')) || '[]') || [];
       history = BACKUP.dedupeHistory(savedHistory);
